@@ -40,9 +40,13 @@ icon_img <- function(name, height = "8mm", class = "") {
   sprintf('<img class="ic %s" src="%s/%s" style="height:%s" alt="">', class, ICONS_DIR, name, height)
 }
 
-# Ranked products: no icon for now (to be discussed), an empty slot of the
-# same height keeps the rows aligned.
-ranking_icon_html <- function(item_name) '<div class="ic-slot"></div>'
+# Ranked products: medal 1, 2, 3 for the position of the product in the
+# country (assets/icons/rank-1.svg ...). With show = FALSE (fishery) or after
+# position 3, an empty slot of the same height keeps the rows aligned.
+ranking_icon_html <- function(position, show = TRUE) {
+  if (!show || is.na(position) || position > 3) return('<div class="ic-slot"></div>')
+  icon_img(sprintf("rank-%d.svg", position), "8mm")
+}
 
 #' "1 in N" pictogram: one highlighted person and N-1 muted ones (max 10)
 people_icons <- function(n_total, height = "5mm", display_max = 10) {
@@ -95,6 +99,14 @@ page_open <- function(color, title, intro, band = NULL, side = "L", strong = col
 page_close <- function(notes = NULL, side = "L") {
   paste0('</div>', page_footer(notes, side), '</div>')
 }
+
+#' Open a page with only a title (disclaimer, annex); no band, no intro
+page_open_plain <- function(title, color = "#01203F") {
+  sprintf('<div class="page" style="--c:%s;--k:%s">%s<div class="sheet padN"><h1><b>%s</b></h1>',
+          color, color, masthead(), title)
+}
+
+page_close_plain <- function() '</div></div>'
 
 sec <- function(text, first = FALSE) {
   sprintf('<div class="sec%s">%s</div>', if (first) " first" else "", text)

@@ -108,7 +108,7 @@ H <- list(
   share = 32, women = 25, schooling = 35, migration = 50,
   poverty = 20, gini = 26, protection = 18,
   # Cross-cutting
-  food_price = 37, expenditure = 40, orientation = 39
+  food_price = 37, kv = 12, expenditure = 40, orientation = 39
 )
 ```
 
@@ -162,7 +162,7 @@ cat_html(
 cat_html(sec("Production volumes and global rankings help contextualize the role of key products within AFS"))
 cat_html('<div class="ptitle">Leading agricultural products and global production ranking</div>')
 
-rank_col <- function(path, title) {
+rank_col <- function(path, title, icons = TRUE) {
   body <- show_block(get_block(path), title, function(b) {
     it <- b$display$items
     paste(sprintf(
@@ -171,7 +171,8 @@ rank_col <- function(path, title) {
          <td class="c" style="width:32%%">%s<div class="plab">%s</div></td>
          <td class="r" style="width:36%%"><span class="pv">%s</span><span class="pu">%s</span></td>
        </tr></table>',
-      it$rank, ranking_icon_html(it$item), tolower(it$item), it$value, it$unit
+      it$rank, vapply(seq_len(nrow(it)), ranking_icon_html, character(1), show = icons),
+      tolower(it$item), it$value, it$unit
     ), collapse = "")
   }, height = H$ranking)
   sprintf('<td><div class="pill">%s</div>%s%s</td>', title, body, src(path))
@@ -181,7 +182,7 @@ cat_html(
   '<table class="pgrid"><tr>',
   rank_col("outcome1.p3.1", "Crops production"),
   rank_col("outcome1.p3.2", "Livestock production"),
-  rank_col("outcome1.p3.3", "Fishery production"),
+  rank_col("outcome1.p3.3", "Fishery production", icons = FALSE),
   '</tr></table>'
 )
 ```
@@ -820,21 +821,20 @@ food_price <- paste0(
   src("outcomeC.p1")
 )
 
-#' Key value row with an icon; "not available" when the block has no data
+#' Key value row with an icon; the dashed box when no block has data
 kv_row <- function(icon, label, paths, unit = "") {
   parts <- vapply(paths, function(p) {
     b <- get_block(p)
     if (!is_shown(b)) return(NA_character_)
     sprintf('<b style="color:#E47176">%s</b>%s <span class="grey">(%s)</span>', txt(b$display$value), unit, b$display$year)
   }, character(1))
-  value <- if (all(is.na(parts))) {
-    b <- get_block(paths[1])
-    sprintf('<span class="absent-inline">%s</span>', status_message(if (is.null(b)) "no_data" else b$status))
-  } else paste(parts[!is.na(parts)], collapse = " &nbsp;&middot;&nbsp; ")
+  badges <- paste(vapply(paths, function(p) status_badge(get_block(p)), character(1)), collapse = "")
+  if (all(is.na(parts))) {
+    return(sprintf('<div class="kv">%s%s%s</div>', status_card(get_block(paths[1]), label, H$kv), src(paths), badges))
+  }
   sprintf(
     '<div class="kv"><table><tr><td style="width:10mm" class="mid">%s</td><td class="mid">%s<br>%s</td></tr></table>%s%s</div>',
-    icon_img(icon, "7mm"), label, value, src(paths),
-    paste(vapply(paths, function(p) status_badge(get_block(p)), character(1)), collapse = "")
+    icon_img(icon, "7mm"), label, paste(parts[!is.na(parts)], collapse = " &nbsp;&middot;&nbsp; "), src(paths), badges
   )
 }
 
@@ -908,4 +908,105 @@ cat_html(
 
 ```{r cross-close, results='asis'}
 cat_html(page_close(PAGE_NOTES$oc, "N"))
+```
+
+<!-- =====================================================================
+     PAGE 6 — DISCLAIMER
+     The text below is plain markdown: edit it here. Inline R code such as
+     `r REPORT_COUNTRY_NAME` is filled in when the report is rendered.
+     ===================================================================== -->
+
+```{r disclaimer-open, results='asis'}
+REPORT_YEAR <- format(as.Date(file_dat$meta$generated_on %||% Sys.Date()), "%Y")
+REPORT_DATE <- format(as.Date(file_dat$meta$generated_on %||% Sys.Date()), "%d %B %Y")
+cat_html(page_open_plain("Disclaimer"), '<div class="disclaimer">')
+```
+
+**Required citation:** FAO. `r REPORT_YEAR`. *SCOPE agrifood systems country factsheet: `r REPORT_COUNTRY_NAME`*. Rome.
+
+The designations employed and the presentation of material in this information product do not imply the expression of any opinion whatsoever on the part of the Food and Agriculture Organization of the United Nations (FAO) concerning the legal or development status of any country, territory, city or area or of its authorities, or concerning the delimitation of its frontiers or boundaries.
+
+The views expressed in this information product are those of the author(s) and do not necessarily reflect the views or policies of FAO.
+
+## About the data
+
+The figures in this factsheet come from the FAO Agrifood Systems (AFS) Data Platform, as available on `r REPORT_DATE`. They are compiled from international statistical sources, listed in the Annex, and may differ from national official statistics because of differences in definitions, methods and update cycles. Figures are subject to revision. Indicators follow the SCOPE Agrifood Systems Performance Assessment framework. When no value is available for a country, the factsheet says so instead of estimating one.
+
+## Copyright
+
+© FAO, `r REPORT_YEAR`
+
+Some rights reserved. This work is made available under the Creative Commons Attribution 4.0 International licence (CC BY 4.0: <https://creativecommons.org/licenses/by/4.0/legalcode.en>).
+
+```{r disclaimer-close, results='asis'}
+cat_html('</div>', page_close_plain())
+```
+
+<!-- =====================================================================
+     PAGE 7 — ANNEX: data sources
+     All the indicators of the factsheet, from the $links of the blocks,
+     with their source and a link to the AFS Data Platform.
+     ===================================================================== -->
+
+```{r annex, results='asis'}
+ANNEX_GROUPS <- list(
+  outcome1 = list(name = "Outcome 1. Enhanced pre- and post-production", color = "#59C1C4"),
+  outcome2 = list(name = "Outcome 2. Food, nutrition and health", color = "#F28E2B"),
+  outcome3 = list(name = "Outcome 3. Protected environment and natural resources", color = "#7FB24E"),
+  outcome4 = list(name = "Outcome 4. Livelihoods, poverty, and inequality", color = "#D9363B"),
+  outcomeC = list(name = "Cross-cutting areas", color = "#6F8FAF")
+)
+
+# One row per indicator and outcome; years from the blocks that have data
+annex_rows <- function(outcome) {
+  rows <- list()
+  for (b in file_dat[[outcome]]) {
+    l <- b$links
+    if (is.null(l) || nrow(l) == 0) next
+    yrs <- if (is_shown(b)) block_years(b) else integer()
+    for (j in seq_len(nrow(l))) {
+      key <- l$themes[j]
+      if (is.null(rows[[key]])) {
+        rows[[key]] <- list(indicator = l$indicator[j], source = l$source[j], url = l$url[j], years = yrs)
+      } else {
+        rows[[key]]$years <- c(rows[[key]]$years, yrs)
+      }
+    }
+  }
+  rows
+}
+
+used_sources <- character()
+body <- character()
+for (o in names(ANNEX_GROUPS)) {
+  rows <- annex_rows(o)
+  if (length(rows) == 0) next
+  g <- ANNEX_GROUPS[[o]]
+  body <- c(body, sprintf('<tr class="grp" style="background:%s"><td colspan="3">%s</td></tr>', g$color, g$name))
+  for (r in rows) {
+    used_sources <- c(used_sources, r$source)
+    yl <- year_label(r$years)
+    body <- c(body, sprintf(
+      '<tr><td><a href="%s" target="_blank" rel="noopener">%s</a></td><td style="width:28mm">%s</td><td class="yr" style="width:18mm">%s</td></tr>',
+      html_escape(r$url), html_escape(r$indicator), source_info(r$source)$abbr,
+      if (yl == "") '<span class="grey">no data</span>' else yl
+    ))
+  }
+}
+
+refs <- vapply(unique(used_sources), function(code) {
+  info <- source_info(code)
+  sprintf("<li><b>%s</b>: %s</li>", info$abbr, if (is.na(info$full)) "" else info$full)
+}, character(1))
+
+cat_html(
+  page_open_plain("Annex: data sources"),
+  sprintf('<p class="intro">Indicators shown in this factsheet for %s, with their source and the years used. Each indicator links to its data for %s on the AFS Data Platform.</p>',
+          REPORT_COUNTRY_NAME, REPORT_COUNTRY_NAME),
+  '<table class="annex"><tr><th>Indicator</th><th>Source</th><th>Years</th></tr>',
+  paste(body, collapse = ""), '</table>',
+  sec("Sources"),
+  sprintf('<ul class="refs">%s</ul>', paste(refs, collapse = "")),
+  page_close_plain()
+)
 ```
