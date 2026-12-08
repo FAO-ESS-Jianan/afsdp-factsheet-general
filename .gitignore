@@ -38,6 +38,7 @@ rsconnect/
 src/*.o
 src/*.so
 src/*.dll
+
+
 data
-/output
-/output
+output
