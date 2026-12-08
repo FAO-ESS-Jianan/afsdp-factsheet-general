@@ -41,11 +41,11 @@ status_message <- function(status) {
   )
 }
 
-#' Card shown instead of a block that cannot be drawn
+#' Dashed box shown instead of a block that cannot be drawn
 status_card <- function(b, title) {
   status <- if (is.null(b)) "no_data" else b$status
   sprintf(
-    '<div class="placeholder-card placeholder-card--%1$s" data-status="%1$s"><strong>%2$s</strong><br>%3$s</div>',
+    '<div class="absent" data-status="%1$s"><b>%2$s</b>%3$s</div>',
     status, title, status_message(status)
   )
 }
@@ -98,25 +98,25 @@ cmp_area <- function(cmp, default = "Region") {
   if (is.na(n)) default else n
 }
 
-#' "<strong>2.10x</strong> less than World" (direction from the data)
+#' '<div class="mult">3.29x <span>less than World</span></div>' (direction from the data)
 cmp_times <- function(cmp) {
   area <- cmp_area(cmp)
   r <- cmp$ratio %||% NA
-  if (!has_val(r) || r <= 0) return(sprintf("%s: %s", area, NA_HTML))
-  if (round(r, 2) == 1) return(sprintf("about the same as %s", area))
-  sprintf("<strong>%sx</strong> %s than %s",
+  if (!has_val(r) || r <= 0) return(sprintf('<div class="mult">%s <span>%s</span></div>', NA_HTML, area))
+  if (round(r, 2) == 1) return(sprintf('<div class="mult">&asymp; <span>about the same as %s</span></div>', area))
+  sprintf('<div class="mult">%sx <span>%s than %s</span></div>',
           fmt_num(max(r, 1 / r), 2), if (r > 1) "more" else "less", area)
 }
 
-
-# ---- Changes ------------------------------------------------------------------
-
-#' Arrow and percentage of a change, "n/a" if missing
-change_html <- function(change_pct, digits = 1) {
-  if (!has_val(change_pct)) return(NA_HTML)
-  up <- change_pct >= 0
-  sprintf('<span class="%s">%s</span><strong>%s%%</strong>',
-          if (up) "arrow-up" else "arrow-down",
-          if (up) ARROW_UP_SVG else ARROW_DOWN_SVG,
-          fmt_num(abs(change_pct), digits))
+#' "Latin America and the Caribbean <b>5.4%</b> &middot; World <b>17.6%</b>"
+cmp_line <- function(b, unit = "%") {
+  parts <- c()
+  for (k in c("sub_region", "world")) {
+    cmp <- b$compare[[k]]
+    if (is.null(cmp)) next
+    v <- cmp_value(cmp)
+    parts <- c(parts, sprintf("%s <b>%s%s</b>", cmp_area(cmp, if (k == "world") "World" else "Region"),
+                              v, if (identical(v, NA_HTML)) "" else unit))
+  }
+  paste(parts, collapse = " &middot; ")
 }

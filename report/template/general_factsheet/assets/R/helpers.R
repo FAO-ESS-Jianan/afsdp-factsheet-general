@@ -1,88 +1,17 @@
-# Component builders for the General Factsheet.
-# Each function returns an HTML string meant to be emitted via cat_html() from
-# a chunk that has `results: asis`. Built on base R only, so the report needs
-# no packages beyond what the .qmd already loads.
+# Component builders for the General Factsheet (A4 page layout of
+# input/SCOPE_AFS_Factsheet_Chile _v2_publication_09_09_26 5.html).
+# Each function returns an HTML string, emitted with cat_html() from a chunk
+# with `results: asis`. Base R only.
 
-# The sprintf() templates below are written multi-line, indented, for
-# readability, so flatten_html() first collapses that back to one line
-# (pandoc treats 4+ leading spaces as an indented code block, not raw HTML).
-# The flattened line is then wrapped in a ```{=html} raw block: pandoc's
-# own div-balance heuristic for *bare* HTML blocks gets confused by
-# self-closing SVG children (<circle .../>, <line .../>) — it doesn't know
-# it's inside SVG foreign content the way a browser does — and silently
-# downgrades the whole card to an escaped code block. A raw block sidesteps
-# that: pandoc passes everything between the fences through byte-for-byte,
-# no parsing. Always emit chunk HTML through cat_html() (never bare cat()).
+# The sprintf() templates below are written multi-line for readability, so
+# flatten_html() collapses them back to one line (pandoc reads 4+ leading
+# spaces as a code block). The line is wrapped in a ```{=html} raw block so
+# that pandoc passes it through as is (its HTML parser is confused by SVG
+# children such as <circle .../>). Always emit HTML through cat_html().
 
 flatten_html <- function(x) gsub("\\n[ \t]*", " ", x)
 
 cat_html <- function(...) cat("\n```{=html}\n", flatten_html(paste0(...)), "\n```\n", sep = "")
-
-# ---- Section scaffolding ---------------------------------------------------
-
-outcome_open <- function(outcome_num, tab_label, title, description) {
-  sprintf(
-    '<div class="outcome-section outcome-section--%s">
-      <div class="outcome-tab"><span>%s</span></div>
-      <div class="outcome-title">%s</div>
-      <div class="outcome-desc">%s</div>',
-    outcome_num, tab_label, title, description
-  )
-}
-
-outcome_close <- function() "</div>"
-
-section_header <- function(text) {
-  sprintf('<div class="section-header">%s</div>', text)
-}
-
-section_subtitle <- function(text) {
-  sprintf('<div class="section-subtitle">%s</div>', text)
-}
-
-placeholder_card <- function(text = "Data not yet available for this indicator.") {
-  sprintf('<div class="placeholder-card">%s</div>', text)
-}
-
-# ---- Cross-cutting areas AFS (banners, metric tiles) -----------------------
-# variant one of "blue", "red", "purple" — see .banner--* in factsheet.css,
-# colors sampled directly from the cross_outcome sheet's mockup shapes.
-
-banner <- function(text, variant = "blue") {
-  sprintf('<div class="banner banner--%s">%s</div>', variant, text)
-}
-
-# icon_html "" omits the icon slot entirely (rather than leaving a blank
-# square) — there's no full icon set covering every socio-economic metric
-# (GDP, population, trade...), so most calls here have no icon at all.
-metric_tile <- function(icon_html, label, value, unit = "") {
-  unit_html <- if (unit == "") "" else sprintf('<span class="unit">%s</span>', unit)
-  icon_div <- if (icon_html == "") "" else sprintf('<div class="metric-icon">%s</div>', icon_html)
-  sprintf(
-    '<div class="metric-tile">
-      %s
-      <div>
-        <div class="metric-label">%s</div>
-        <div class="metric-value">%s%s</div>
-      </div>
-    </div>',
-    icon_div, label, value, unit_html
-  )
-}
-
-# ---- Icons: placeholders for now -------------------------------------------
-# Every icon is a dashed placeholder box. The intended file name is kept in
-# data-icon, so the real icons can be put back later by changing only
-# icon_img() (and read_icon(), used for inline SVG icons).
-
-ICON_PLACEHOLDER_SVG <- '<svg viewBox="0 0 24 24" class="icon-placeholder" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.5"/></svg>'
-
-icon_img <- function(name, icons_dir = NULL, icons_href = NULL) {
-  sprintf('<span class="icon-placeholder-wrap" data-icon="%s" title="Icon placeholder: %s">%s</span>',
-          name, name, ICON_PLACEHOLDER_SVG)
-}
-
-read_icon <- function(name, icons_dir = NULL) icon_img(name)
 
 fmt_num <- function(x, digits = 1) {
   out <- formatC(x, format = "f", digits = digits, big.mark = ",")
@@ -90,448 +19,7 @@ fmt_num <- function(x, digits = 1) {
   out
 }
 
-# ---- Sparkline (inline SVG) -------------------------------------------------
-# Rendered as a hand-built SVG (not a knitr/ggplot figure) so it can sit
-# inside the same HTML string as the rest of the KPI card.
-
-kpi_sparkline_svg <- function(years, values, color, width = 240, height = 64, pad = 6) {
-  n <- length(values)
-  ymin_yr <- min(years); yrange <- max(years) - ymin_yr
-  if (yrange == 0) yrange <- 1
-  x_at <- function(i) pad + (years[i] - ymin_yr) / yrange * (width - 2 * pad)
-  vmin <- min(values); vmax <- max(values)
-  vrange <- if (vmax == vmin) 1 else vmax - vmin
-  top <- pad + 4
-  bottom <- height - pad - 4
-  y_at <- function(v) bottom - (v - vmin) / vrange * (bottom - top)
-
-  xs <- vapply(seq_len(n), x_at, numeric(1))
-  ys <- vapply(values, y_at, numeric(1))
-
-  points_attr <- paste(sprintf("%s,%s", fmt_num(xs, 1), fmt_num(ys, 1)), collapse = " ")
-
-  drops <- paste(sprintf(
-    '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#AAAAAA" stroke-width="1" stroke-dasharray="2,2"/>',
-    fmt_num(xs, 1), fmt_num(ys, 1), fmt_num(xs, 1), height - pad
-  ), collapse = "")
-
-  dots <- paste(sprintf(
-    '<circle cx="%s" cy="%s" r="3.4" fill="white" stroke="%s" stroke-width="1.6"/>',
-    fmt_num(xs, 1), fmt_num(ys, 1), color
-  ), collapse = "")
-
-  sprintf(
-    '<svg viewBox="0 0 %s %s" preserveAspectRatio="none">
-      %s
-      <polyline points="%s" fill="none" stroke="%s" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-      %s
-    </svg>',
-    width, height, drops, points_attr, color, dots
-  )
-}
-
-# A real chart — axes, gridlines, a legend — for the cross-cutting section,
-# where the source mockup uses actual Excel combo/multi-line charts rather
-# than the compact axis-less sparklines used for the Outcome 1/4 KPI cards.
-# `series` is a list of list(label=, values=, color=, type="bar"|"line",
-# axis="left"|"right", dashed=FALSE); bars always sit on the left axis and
-# always start at 0, since a floating bar baseline would misread. Handles
-# 1-3 series (single line, or a left/right dual-axis pair, or a 3-line
-# comparison) — whatever the caller passes in.
-axis_chart_svg <- function(years, series, width = 460, height = 260) {
-  n <- length(years)
-  has_right <- any(vapply(series, function(s) identical(s$axis, "right"), logical(1)))
-  margin <- list(left = 42, right = if (has_right) 42 else 12, top = 12, bottom = 58)
-  plot_w <- width - margin$left - margin$right
-  plot_h <- height - margin$top - margin$bottom
-  slot_w <- plot_w / n
-  x_at <- function(i) margin$left + (i - 0.5) * slot_w
-
-  left_series <- Filter(function(s) !identical(s$axis, "right"), series)
-  right_series <- Filter(function(s) identical(s$axis, "right"), series)
-  has_bar <- any(vapply(left_series, function(s) identical(s$type, "bar"), logical(1)))
-
-  left_vals <- unlist(lapply(left_series, function(s) s$values))
-  left_min <- if (has_bar) 0 else min(left_vals) * 0.9
-  left_max <- max(left_vals) * 1.15
-  right_vals <- unlist(lapply(right_series, function(s) s$values))
-  right_min <- if (length(right_vals) == 0) 0 else min(right_vals) * 0.85
-  right_max <- if (length(right_vals) == 0) 1 else max(right_vals) * 1.15
-
-  y_left_at <- function(v) margin$top + plot_h - (v - left_min) / (left_max - left_min) * plot_h
-  y_right_at <- function(v) margin$top + plot_h - (v - right_min) / (right_max - right_min) * plot_h
-
-  grid <- lapply(0:3, function(i) {
-    frac <- i / 3
-    y <- margin$top + plot_h - frac * plot_h
-    val <- left_min + frac * (left_max - left_min)
-    paste0(
-      sprintf('<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#E6E6E6" stroke-width="1"/>', margin$left, fmt_num(y, 1), margin$left + plot_w, fmt_num(y, 1)),
-      sprintf('<text x="%s" y="%s" font-size="9" fill="#9CA3AF" text-anchor="end">%s</text>', margin$left - 6, fmt_num(y + 3, 1), fmt_num(val, 1))
-    )
-  })
-
-  x_labels <- lapply(seq_len(n), function(i) {
-    lx <- fmt_num(x_at(i), 1); ly <- margin$top + plot_h + 14
-    sprintf('<text x="%s" y="%s" font-size="9" fill="#6B7280" text-anchor="end" transform="rotate(-45 %s %s)">%s</text>', lx, ly, lx, ly, years[i])
-  })
-
-  shapes <- lapply(series, function(s) {
-    y_at <- if (identical(s$axis, "right")) y_right_at else y_left_at
-    if (identical(s$type, "bar")) {
-      bw <- slot_w * 0.55
-      paste(sapply(seq_len(n), function(i) {
-        y0 <- y_at(0); y1 <- y_at(s$values[i])
-        sprintf('<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>', fmt_num(x_at(i) - bw / 2, 1), fmt_num(min(y0, y1), 1), fmt_num(bw, 1), fmt_num(abs(y0 - y1), 1), s$color)
-      }), collapse = "")
-    } else {
-      pts <- paste(sapply(seq_len(n), function(i) sprintf("%s,%s", fmt_num(x_at(i), 1), fmt_num(y_at(s$values[i]), 1))), collapse = " ")
-      dash <- if (isTRUE(s$dashed)) ' stroke-dasharray="5,3"' else ""
-      dots <- if (isTRUE(s$dashed)) "" else paste(sapply(seq_len(n), function(i) sprintf('<circle cx="%s" cy="%s" r="2.6" fill="white" stroke="%s" stroke-width="1.6"/>', fmt_num(x_at(i), 1), fmt_num(y_at(s$values[i]), 1), s$color)), collapse = "")
-      paste0(sprintf('<polyline points="%s" fill="none" stroke="%s" stroke-width="2"%s/>', pts, s$color, dash), dots)
-    }
-  })
-
-  legend <- lapply(seq_along(series), function(i) {
-    s <- series[[i]]
-    lx <- margin$left + (i - 1) * (plot_w / length(series))
-    ly <- height - 10
-    if (identical(s$type, "bar")) {
-      marker <- sprintf('<rect x="%s" y="%s" width="9" height="9" fill="%s"/>', fmt_num(lx, 1), ly - 8, s$color)
-      text_x <- lx + 13
-    } else {
-      dash <- if (isTRUE(s$dashed)) ' stroke-dasharray="4,2"' else ""
-      marker <- sprintf('<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="2"%s/>', fmt_num(lx, 1), ly - 4, fmt_num(lx + 14, 1), ly - 4, s$color, dash)
-      text_x <- lx + 18
-    }
-    sprintf('%s<text x="%s" y="%s" font-size="9" fill="#2E2E2E">%s</text>', marker, fmt_num(text_x, 1), ly, s$label)
-  })
-
-  sprintf(
-    '<svg viewBox="0 0 %s %s" style="max-width:100%%; height:auto;">%s%s%s%s</svg>',
-    width, height,
-    paste(grid, collapse = ""), paste(shapes, collapse = ""), paste(x_labels, collapse = ""), paste(legend, collapse = "")
-  )
-}
-
-# ---- KPI card ---------------------------------------------------------------
-# lead: lead-in sentence above the value
-# value/unit: formatted value + unit string (unit rendered smaller)
-# years: c(earliest_year, latest_year) printed under the sparkline
-# pct_change: numeric, sign determines arrow direction; NULL hides the row
-# since_year: baseline year used in the "Since <year>" caption
-
-ARROW_UP_SVG <- '<svg class="arrow-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 L20 13 L14.5 13 L14.5 22 L9.5 22 L9.5 13 L4 13 Z"/></svg>'
-ARROW_DOWN_SVG <- '<svg class="arrow-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12 22 L20 11 L14.5 11 L14.5 2 L9.5 2 L9.5 11 L4 11 Z"/></svg>'
-
-kpi_card <- function(lead, value, unit, caption, sparkline_html, years, pct_change, since_year, change_unit = "") {
-  arrow <- if (is.null(pct_change) || is.na(pct_change)) {
-    ""
-  } else if (pct_change >= 0) {
-    sprintf('<span class="arrow-up">%s</span>+%s%%%s', ARROW_UP_SVG, fmt_num(pct_change, 1), change_unit)
-  } else {
-    sprintf('<span class="arrow-down">%s</span>%s%%%s', ARROW_DOWN_SVG, fmt_num(pct_change, 1), change_unit)
-  }
-
-  change_html <- if (arrow == "") {
-    ""
-  } else {
-    sprintf('<div class="kpi-change">%s<small>Since %s</small></div>', arrow, since_year)
-  }
-
-  caption_html <- if (is.null(caption) || caption == "") "" else sprintf('<div class="kpi-caption">%s</div>', caption)
-
-  sprintf(
-    '<div class="kpi-col">
-      <div class="kpi-lead">%s</div>
-      <hr class="dash-line">
-      <div class="kpi-value">%s<span class="kpi-unit">%s</span></div>
-      %s
-      <div class="kpi-sparkline">%s</div>
-      <div class="kpi-years"><span>%s</span><span>%s</span></div>
-      <hr class="dash-line">
-      %s
-    </div>',
-    lead, value, unit, caption_html, sparkline_html, years[1], years[2], change_html
-  )
-}
-
-# ---- Ranking card -------------------------------------------------------------
-
-ranking_card <- function(rank, rank_suffix_label, icon_html, name, value, unit) {
-  sprintf(
-    '<div class="ranking-card">
-      <div class="ranking-rank">%s<small>%s</small></div>
-      <div class="ranking-icon-col"><div class="ranking-icon">%s</div><div class="ranking-name">%s</div></div>
-      <div class="ranking-value">%s<small>%s</small></div>
-    </div>',
-    rank, rank_suffix_label, icon_html, name, value, unit
-  )
-}
-
-# ---- Repeated people icons ------------------------------------------------
-# Renders a "1 in n_total" pictogram: n_affected icons in dark/full color,
-# the rest muted gray — both driven by the actual ratio instead of a fixed
-# row of 5, so a "1 in 3" and a "1 in 8" visibly differ. n_total is capped
-# (display_max) since a literal "1 in 60" would otherwise draw 60 icons;
-# past the cap it shows display_max icons with n_affected scaled the same
-# way, which is an approximation but keeps the pictogram legible.
-
-people_icons <- function(n_total, n_affected = 1, icon_svg, display_max = 10) {
-  n_total <- max(1, round(n_total))
-  n_affected <- max(0, min(n_affected, n_total))
-  if (n_total > display_max) {
-    n_affected <- max(1, round(n_affected * display_max / n_total))
-    n_total <- display_max
-  }
-  affected <- sprintf('<span class="people-icon people-icon--affected">%s</span>', icon_svg)
-  unaffected <- sprintf('<span class="people-icon people-icon--muted">%s</span>', icon_svg)
-  paste0(
-    paste(rep(affected, n_affected), collapse = ""),
-    paste(rep(unaffected, n_total - n_affected), collapse = "")
-  )
-}
-
-# ---- Horizontal bar row ----------------------------------------------------
-
-bar_row <- function(label, pct, display_value) {
-  sprintf(
-    '<div class="bar-row">
-      <div class="bar-label-row"><span>%s</span><strong>%s</strong></div>
-      <div class="bar-track"><div class="bar-fill" style="width:%s%%"></div></div>
-    </div>',
-    label, display_value, fmt_num(pct, 1)
-  )
-}
-
-# ---- Land structure card rows ----------------------------------------------
-
-land_change_row <- function(label, change_ratio) {
-  is_increase <- change_ratio >= 0
-  arrow_svg <- if (is_increase) ARROW_UP_SVG else ARROW_DOWN_SVG
-  arrow_class <- if (is_increase) "arrow-up" else "arrow-down"
-  sprintf(
-    '<div class="change-row">
-      <div class="change-row-label">%s</div>
-      <div class="change-row-value">
-        <span class="%s">%s</span><strong>%s%%</strong>
-        <span class="change-row-dots"></span>
-      </div>
-    </div>',
-    label, arrow_class, arrow_svg, fmt_num(abs(change_ratio), 1)
-  )
-}
-
-ag_comp_row <- function(label, pct, change_ratio, since_year, latest_year, icon_html) {
-  sprintf(
-    '<div class="ag-comp-row">
-      <div>
-        <div class="ag-comp-label">%s</div>
-        <div class="change-row-value"><span class="%s">%s</span><strong>%s%%</strong></div>
-        <div class="ag-comp-subtitle">(%s&ndash;%s)</div>
-      </div>
-      <div class="ag-comp-icon">%s</div>
-      <div class="ag-comp-value">%s%%</div>
-    </div>',
-    label, if (change_ratio >= 0) "arrow-up" else "arrow-down",
-    if (change_ratio >= 0) ARROW_UP_SVG else ARROW_DOWN_SVG, fmt_num(abs(change_ratio), 1),
-    since_year, latest_year, icon_html, fmt_num(pct, 0)
-  )
-}
-
-# ---- Donut / ring indicator -------------------------------------------------
-# pct: 0-100 value driving the ring fill (relative to a fixed 100 scale unless
-# max_scale is supplied, e.g. to show progress toward a small SDG target band)
-
-donut_svg <- function(pct, label, value_label, target_note = NULL, is_target_met = FALSE,
-                       color = "currentColor", max_scale = 100, size = 100, stroke = 10) {
-  r <- (size - stroke) / 2
-  circumference <- 2 * pi * r
-  frac <- max(0, min(1, pct / max_scale))
-  dash <- circumference * frac
-  gap <- circumference - dash
-
-  value_html <- if (is_target_met) {
-    sprintf('<div class="donut-value is-target">%s</div>', value_label)
-  } else {
-    sprintf('<div class="donut-value">%s</div>', value_label)
-  }
-
-  target_html <- if (is.null(target_note)) "" else sprintf('<div class="donut-target">%s</div>', target_note)
-
-  sprintf(
-    '<div class="donut-item">
-      <div class="donut-svg-wrap">
-        <svg viewBox="0 0 %1$s %1$s">
-          <circle cx="%2$s" cy="%2$s" r="%3$s" fill="none" stroke="#E0E0E0" stroke-width="%4$s"/>
-          <circle cx="%2$s" cy="%2$s" r="%3$s" fill="none" stroke="%5$s" stroke-width="%4$s"
-                  stroke-dasharray="%6$s %7$s" stroke-linecap="round"
-                  transform="rotate(-90 %2$s %2$s)"/>
-        </svg>
-        %8$s
-      </div>
-      <div class="donut-label">%9$s</div>
-      %10$s
-    </div>',
-    size, size / 2, r, stroke, color, fmt_num(dash, 1), fmt_num(gap, 1),
-    value_html, label, target_html
-  )
-}
-
-# ---- Multi-segment donut (land structure / composition breakdown) --------
-# One ring split into len(values) arc segments via stroke-dasharray +
-# stroke-dashoffset per segment (the offset walks each segment's start
-# point around the circle by the cumulative length of the ones before it).
-
-multi_donut_svg <- function(values, colors, center_value, center_label,
-                             size = 220, stroke = 38) {
-  r <- (size - stroke) / 2
-  cx <- size / 2
-  circumference <- 2 * pi * r
-  total <- sum(values)
-  offset <- 0
-  segs <- character(length(values))
-  for (i in seq_along(values)) {
-    dash <- circumference * (values[i] / total)
-    segs[i] <- sprintf(
-      '<circle cx="%1$s" cy="%1$s" r="%2$s" fill="none" stroke="%3$s" stroke-width="%4$s"
-                stroke-dasharray="%5$s %6$s" stroke-dashoffset="%7$s"
-                transform="rotate(-90 %1$s %1$s)"/>',
-      cx, r, colors[i], stroke, fmt_num(dash, 2), fmt_num(circumference - dash, 2), fmt_num(-offset, 2)
-    )
-    offset <- offset + dash
-  }
-  sprintf(
-    '<div class="multi-donut">
-      <svg viewBox="0 0 %1$s %1$s">%2$s</svg>
-      <div class="multi-donut-center"><div class="multi-donut-label">%3$s</div><div class="multi-donut-value">%4$s</div></div>
-    </div>',
-    size, paste(segs, collapse = ""), center_label, center_value
-  )
-}
-
-# ---- Stacked area chart (emissions by source over time) -------------------
-# series: list of list(label=, color=, values=) in bottom-to-top stacking
-# order, all aligned to the same `years` vector.
-
-stacked_area_svg <- function(years, series, width = 460, height = 220) {
-  n <- length(years)
-  margin <- list(left = 12, right = 12, top = 12, bottom = 32)
-  plot_w <- width - margin$left - margin$right
-  plot_h <- height - margin$top - margin$bottom
-  x_at <- function(i) margin$left + (i - 1) / (n - 1) * plot_w
-
-  totals <- Reduce(`+`, lapply(series, function(s) s$values))
-  y_max <- max(totals) * 1.1
-  y_at <- function(v) margin$top + plot_h - (v / y_max) * plot_h
-
-  cum_prev <- rep(0, n)
-  layers <- character(length(series))
-  for (s in seq_along(series)) {
-    cum_now <- cum_prev + series[[s]]$values
-    top_pts <- paste(sprintf("%s,%s", sapply(seq_len(n), x_at), fmt_num(y_at(cum_now), 2)), collapse = " ")
-    bottom_pts <- paste(sprintf("%s,%s", sapply(rev(seq_len(n)), x_at), fmt_num(y_at(rev(cum_prev)), 2)), collapse = " ")
-    layers[s] <- sprintf('<polygon points="%s %s" fill="%s" fill-opacity="0.85"/>', top_pts, bottom_pts, series[[s]]$color)
-    cum_prev <- cum_now
-  }
-
-  x_labels <- character(n)
-  for (i in seq_len(n)) {
-    if (i == 1 || i == n || years[i] %% 2 == 0) {
-      x_labels[i] <- sprintf('<text x="%s" y="%s" font-size="9" fill="#9CA3AF" text-anchor="middle">%s</text>', x_at(i), height - 6, years[i])
-    }
-  }
-
-  legend <- paste(mapply(function(s, idx) {
-    sprintf(
-      '<span class="stacked-legend-item"><span class="stacked-legend-swatch" style="background:%s"></span>%s</span>',
-      s$color, s$label
-    )
-  }, series, seq_along(series)), collapse = "")
-
-  sprintf(
-    '<svg viewBox="0 0 %s %s" class="stacked-area-svg">%s%s</svg>
-     <div class="stacked-legend">%s</div>',
-    width, height, paste(layers, collapse = ""), paste(x_labels, collapse = ""), legend
-  )
-}
-
-# ---- Simple vertical bar chart with an optional benchmark line ------------
-
-simple_bar_chart_svg <- function(labels, values, color, benchmark = NULL, benchmark_label = NULL,
-                                  width = 300, height = 170) {
-  n <- length(values)
-  margin <- list(left = 28, right = 8, top = 18, bottom = 22)
-  plot_w <- width - margin$left - margin$right
-  plot_h <- height - margin$top - margin$bottom
-  y_max <- max(c(values, benchmark), na.rm = TRUE) * 1.15
-  y_at <- function(v) margin$top + plot_h - (v / y_max) * plot_h
-  slot_w <- plot_w / n
-  bar_w <- slot_w * 0.45
-
-  bars <- character(n)
-  x_labels <- character(n)
-  for (i in seq_len(n)) {
-    x_center <- margin$left + (i - 0.5) * slot_w
-    bar_h <- plot_h - (y_at(values[i]) - margin$top)
-    bars[i] <- sprintf(
-      '<rect x="%s" y="%s" width="%s" height="%s" fill="%s" rx="2"/>',
-      fmt_num(x_center - bar_w / 2, 2), fmt_num(y_at(values[i]), 2), fmt_num(bar_w, 2), fmt_num(bar_h, 2), color
-    )
-    x_labels[i] <- sprintf(
-      '<text x="%s" y="%s" font-size="10" fill="#4B5563" text-anchor="middle">%s</text>',
-      fmt_num(x_center, 2), height - 4, labels[i]
-    )
-  }
-
-  y0 <- fmt_num(y_at(0), 2)
-  y_top <- fmt_num(margin$top, 2)
-  axis <- sprintf(
-    '<line x1="%1$s" y1="%2$s" x2="%1$s" y2="%3$s" stroke="#D1D5DB" stroke-width="1"/>
-     <text x="%4$s" y="%3$s" font-size="9" fill="#9CA3AF" text-anchor="end">%5$s</text>
-     <text x="%4$s" y="%2$s" font-size="9" fill="#9CA3AF" text-anchor="end">0.0</text>',
-    margin$left, y0, y_top, margin$left - 4, fmt_num(y_max / 1.15, 1)
-  )
-
-  bench_html <- if (is.null(benchmark)) "" else sprintf(
-    '<line x1="%1$s" y1="%2$s" x2="%3$s" y2="%2$s" stroke="#F5A623" stroke-width="2"/>',
-    margin$left, fmt_num(y_at(benchmark), 2), width - margin$right
-  )
-
-  sprintf(
-    '<svg viewBox="0 0 %s %s" class="simple-bar-svg">%s%s%s%s</svg>',
-    width, height, axis, paste(bars, collapse = ""), bench_html, paste(x_labels, collapse = "")
-  )
-}
-
-# ---- Horizontal gauge bar (e.g. Gini index) --------------------------------
-
-gauge_bar_svg <- function(value, min_val, max_val, width = 320, height = 40, marker_color = "currentColor") {
-  margin <- list(left = 4, right = 4)
-  track_w <- width - margin$left - margin$right
-  frac <- max(0, min(1, (value - min_val) / (max_val - min_val)))
-  marker_x <- margin$left + frac * track_w
-  track_y <- 22
-  track_h <- 10
-  value_label_x <- min(max(marker_x, margin$left + 10), width - margin$right - 10)
-  sprintf(
-    '<svg viewBox="0 0 %1$s %2$s" class="gauge-bar-svg">
-      <text x="%3$s" y="14" font-size="10" fill="#6B7280" text-anchor="start">%4$s</text>
-      <text x="%5$s" y="14" font-size="10" fill="#6B7280" text-anchor="end">%6$s</text>
-      <text x="%7$s" y="14" font-size="12" font-weight="700" fill="%8$s" text-anchor="middle">%9$s</text>
-      <rect x="%3$s" y="%10$s" width="%11$s" height="%12$s" rx="5" fill="#D9D9D9"/>
-      <rect x="%13$s" y="%14$s" width="3" height="%15$s" fill="%8$s"/>
-    </svg>',
-    width, height, margin$left, min_val, width - margin$right, max_val,
-    fmt_num(value_label_x, 2), marker_color, fmt_num(value, 0),
-    track_y, track_w, track_h,
-    fmt_num(marker_x - 1.5, 2), track_y - 4, track_h + 8
-  )
-}
-
-# ---- Misc formatting helpers used by the real {targets}-pipeline data -----
-
-# "8" -> "8th", "12" -> "12th", "41" -> "41st" (11-13 are the th-exceptions).
+# "8" -> "8th", "41" -> "41st" (11-13 are "th")
 ordinal <- function(n) {
   n <- as.integer(round(n))
   suffix <- ifelse(
@@ -541,22 +29,280 @@ ordinal <- function(n) {
   paste0(n, suffix)
 }
 
-# Icon of a ranked product: a placeholder for now. icon_for_item() keeps the
-# intended file name, so the real icon can be put back in icon_img().
-icon_for_item <- function(name) {
-  n <- tolower(name)
-  if (grepl("cereal", n)) return("cereals.png")
-  if (grepl("fruit", n)) return("fruit.png")
-  if (grepl("vegetable", n)) return("vegetables.png")
-  if (grepl("root|tuber|potato", n)) return("potato.png")
-  if (grepl("poultry|chicken", n)) return("chicken.png")
-  if (grepl("pig", n)) return("pig.png")
-  if (grepl("cattle", n)) return("cattle.png")
-  if (grepl("milk", n)) return("milk.svg")
-  if (grepl("egg", n)) return("eggs.png")
-  paste0(gsub("[^a-z]+", "-", n), ".png")
+
+# ---- Icons ------------------------------------------------------------------
+# PNG icons taken from the HTML template, in assets/icons/. They are embedded
+# in the report by Quarto (embed-resources).
+
+ICONS_DIR <- "assets/icons"
+
+icon_img <- function(name, height = "8mm", class = "") {
+  sprintf('<img class="ic %s" src="%s/%s" style="height:%s" alt="">', class, ICONS_DIR, name, height)
 }
 
-ranking_icon_html <- function(item_name, icons_dir = NULL, icons_href = NULL) {
-  icon_img(icon_for_item(item_name))
+# Ranked products: no icon for now (to be discussed), an empty slot of the
+# same height keeps the rows aligned.
+ranking_icon_html <- function(item_name) '<div class="ic-slot"></div>'
+
+#' "1 in N" pictogram: one highlighted person and N-1 muted ones (max 10)
+people_icons <- function(n_total, height = "5mm", display_max = 10) {
+  n_total <- max(1, min(round(n_total), display_max))
+  paste0(
+    icon_img("person.png", height),
+    paste(rep(icon_img("person.png", height, "ic-muted"), n_total - 1), collapse = "")
+  )
+}
+
+
+# ---- Page frame --------------------------------------------------------------
+
+MAST_SVG <- '<svg viewBox="0 0 700 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+ <g fill="none" stroke="#5B84AD" stroke-width="1.1" opacity=".5"><path d="M0 72 C 120 54, 220 88, 360 68 S 560 50, 700 70"/><path d="M0 80 C 140 64, 260 94, 400 76 S 600 60, 700 78"/><path d="M0 64 C 100 46, 240 76, 380 60 S 580 40, 700 62"/></g>
+ <g fill="none" stroke="#7FA6CB" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".7" transform="translate(30 14) scale(1.3)">
+  <path d="M14 46V16"/><path d="M14 20c-6 0-8-4-8-8 4 0 8 2 8 8zM14 20c6 0 8-4 8-8-4 0-8 2-8 8zM14 30c-6 0-8-4-8-8 4 0 8 2 8 8zM14 30c6 0 8-4 8-8-4 0-8 2-8 8z"/>
+  <path d="M44 46c-8 0-14-8-14-16s6-16 14-16 14 8 14 16-6 16-14 16z"/><path d="M44 14v32M36 22l8 8 8-8"/>
+  <path d="M84 30c-6-8-14-12-22-12 0 10 6 20 22 24 8-4 14-10 14-20-6 0-10 2-14 8z"/><path d="M112 44c6-4 6-12 0-18-6 6-6 14 0 18zM112 44v4"/></g></svg>'
+
+masthead <- function() {
+  sprintf(
+    '<table class="mast"><tr>
+      <td class="mastlogo"><img class="mastimg" src="%s/fao-logo.jpg" alt="FAO"></td>
+      <td class="mastfill">%s
+        <div class="masttag"><div><b>Agrifood systems country factsheet</b>%s &middot; evidence across the SCOPE outcomes</div></div>
+      </td></tr></table>
+     <div class="accent"></div>',
+    ICONS_DIR, MAST_SVG, REPORT_COUNTRY_NAME
+  )
+}
+
+#' Open an A4 page
+#' @param color  accent of the page (--c)
+#' @param strong color of the big numbers (--k), default the accent
+#' @param band   text of the vertical band, NULL for none
+#' @param side   "L" (band on the left), "R" (band on the right) or "N" (none)
+page_open <- function(color, title, intro, band = NULL, side = "L", strong = color) {
+  band_html <- if (is.null(band)) "" else
+    sprintf('<div class="band %s"><span>%s</span></div>', if (side == "R") "right" else "left", band)
+  sprintf(
+    '<div class="page" style="--c:%s;--k:%s">%s%s
+      <div class="sheet pad%s">
+      <h1>%s &nbsp;|&nbsp; <b>%s</b></h1>
+      <p class="intro">%s</p>',
+    color, strong, masthead(), band_html, side, title, REPORT_COUNTRY_NAME, intro
+  )
+}
+
+page_close <- function(notes = NULL, side = "L") {
+  paste0('</div>', page_footer(notes, side), '</div>')
+}
+
+sec <- function(text, first = FALSE) {
+  sprintf('<div class="sec%s">%s</div>', if (first) " first" else "", text)
+}
+
+
+# ---- Changes -------------------------------------------------------------------
+
+#' "▲ +9.7%" in green when the change is good, red when it is bad
+#' @param up_good TRUE when a rise is good news (production), FALSE when it
+#'   is bad news (food insecurity, emissions)
+chg_span <- function(pct, up_good = TRUE, digits = 1) {
+  if (!has_val(pct)) return("")
+  up <- pct >= 0
+  good <- if (up) up_good else !up_good
+  sprintf('<span class="%s">%s %s%s%%</span>',
+          if (good) "chg-good" else "chg-bad",
+          if (up) "&#9650;" else "&#9660;",
+          if (up) "+" else "&minus;",
+          fmt_num(abs(pct), digits))
+}
+
+#' Change with "since <year>" in grey
+chg_since <- function(pct, since, up_good = TRUE) {
+  if (!has_val(pct)) return("")
+  paste0(chg_span(pct, up_good), if (has_val(since)) sprintf(' <span class="grey">since %s</span>', since) else "")
+}
+
+
+# ---- Sparkline (KPI cards) ------------------------------------------------------
+# Same drawing as the template: drop lines, line and open dots, then the first
+# and last year under it.
+
+spark_svg <- function(years, values, color = "var(--c)") {
+  ok <- !is.na(values)
+  years <- years[ok]; values <- values[ok]
+  n <- length(values)
+  if (n < 2) return("")
+  x <- 8 + (years - min(years)) / max(1, diff(range(years))) * 184
+  rng <- diff(range(values))
+  y <- if (rng == 0) rep(36, n) else 56 - (values - min(values)) / rng * 40
+  pts <- paste(sprintf("%.1f,%.1f", x, y), collapse = " ")
+  sprintf(
+    '<div class="spark"><svg viewBox="0 0 200 62" width="100%%" xmlns="http://www.w3.org/2000/svg">%s<polyline fill="none" stroke="%s" stroke-width="2.4" stroke-linejoin="round" points="%s"/>%s</svg></div>
+     <table class="spark-yrs"><tr><td>%s</td><td class="r">%s</td></tr></table>',
+    paste(sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="60" stroke="#BFC5C9" stroke-width="1" stroke-dasharray="2,2"/>', x, y, x), collapse = ""),
+    color, pts,
+    paste(sprintf('<circle cx="%.1f" cy="%.1f" r="2.4" fill="#fff" stroke="%s" stroke-width="1.6"/>', x, y, color), collapse = ""),
+    min(years), max(years)
+  )
+}
+
+
+# ---- Charts with axes -----------------------------------------------------------
+
+legend_html <- function(labels, colors) {
+  sprintf('<div class="lg">%s</div>', paste(sprintf(
+    '<span><i style="background:%s"></i>%s</span>', colors, labels
+  ), collapse = ""))
+}
+
+axis_labels <- function(v) {
+  d <- if (all(abs(v - round(v)) < 1e-9)) 0 else if (all(abs(v * 10 - round(v * 10)) < 1e-9)) 1 else 2
+  fmt_num(v, d)
+}
+
+year_ticks <- function(years) {
+  if (length(years) <= 10) return(rep(TRUE, length(years)))
+  seq_along(years) %% 2 == 1 | seq_along(years) == length(years)
+}
+
+#' Bars and lines over years, one y axis (template style)
+#' @param series list of list(label, values, color, type = "bar"|"line", dashed)
+chart_svg <- function(years, series, width = 300, height = 115) {
+  n <- length(years)
+  left <- 34; right <- width - 8; top <- 8; bottom <- height - 20
+  vals <- unlist(lapply(series, `[[`, "values"))
+  has_bar <- any(vapply(series, function(s) identical(s$type, "bar"), logical(1)))
+  rng <- range(c(vals, if (has_bar) 0), na.rm = TRUE)
+  ticks <- pretty(rng, n = 4)
+  y0 <- min(ticks); y1 <- max(ticks)
+  y_at <- function(v) bottom - (v - y0) / (y1 - y0) * (bottom - top)
+  x_at <- function(i) if (n == 1) (left + right) / 2 else left + (i - 1) / (n - 1) * (right - left)
+  xs <- vapply(seq_len(n), x_at, numeric(1))
+
+  grid <- paste(sprintf(
+    '<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#E6E6E6" stroke-width=".8"/><text x="%d" y="%.1f" font-size="7.5" text-anchor="end" fill="#8A9399">%s</text>',
+    left, y_at(ticks), right, y_at(ticks), left - 4, y_at(ticks) + 3, axis_labels(ticks)
+  ), collapse = "")
+  show <- year_ticks(years)
+  xlab <- paste(sprintf('<text x="%.1f" y="%d" font-size="7.5" text-anchor="middle" fill="#8A9399">%s</text>',
+                        xs[show], height - 6, years[show]), collapse = "")
+
+  bw <- min(14.3, (right - left) / max(n, 1) * 0.55)
+  shapes <- vapply(series, function(s) {
+    v <- s$values
+    if (identical(s$type, "bar")) {
+      ok <- !is.na(v)
+      paste(sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>',
+                    xs[ok] - bw / 2, pmin(y_at(v[ok]), y_at(0)), bw, abs(y_at(0) - y_at(v[ok])), s$color), collapse = "")
+    } else {
+      ok <- !is.na(v)
+      dash <- if (isTRUE(s$dashed)) "3,2" else ""
+      line <- sprintf('<polyline fill="none" stroke="%s" stroke-width="2" stroke-dasharray="%s" stroke-linejoin="round" points="%s"/>',
+                      s$color, dash, paste(sprintf("%.1f,%.1f", xs[ok], y_at(v[ok])), collapse = " "))
+      dots <- if (isTRUE(s$dashed)) "" else paste(sprintf(
+        '<circle cx="%.1f" cy="%.1f" r="2.2" fill="#fff" stroke="%s" stroke-width="1.4"/>', xs[ok], y_at(v[ok]), s$color), collapse = "")
+      paste0(line, dots)
+    }
+  }, character(1))
+  zero <- if (y0 < 0 && y1 > 0) sprintf('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#BFC5C9" stroke-width="1"/>', left, y_at(0), right, y_at(0)) else ""
+
+  sprintf('<div class="chart"><svg viewBox="0 0 %d %d" width="100%%" xmlns="http://www.w3.org/2000/svg">%s%s%s%s</svg></div>',
+          width, height, grid, zero, paste(shapes, collapse = ""), xlab)
+}
+
+#' Stacked areas over years (emissions by stage), template style
+stacked_svg <- function(years, series, width = 320, height = 140) {
+  n <- length(years)
+  left <- 36; right <- width - 8; top <- 8; bottom <- height - 20
+  totals <- Reduce(`+`, lapply(series, `[[`, "values"))
+  ticks <- pretty(c(0, max(totals)), n = 4)
+  y_at <- function(v) bottom - v / max(ticks) * (bottom - top)
+  xs <- left + (seq_len(n) - 1) / max(1, n - 1) * (right - left)
+
+  grid <- paste(sprintf(
+    '<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#E6E6E6" stroke-width=".8"/><text x="%d" y="%.1f" font-size="7.5" text-anchor="end" fill="#8A9399">%s</text>',
+    left, y_at(ticks), right, y_at(ticks), left - 4, y_at(ticks) + 3, axis_labels(ticks)
+  ), collapse = "")
+  cum <- rep(0, n)
+  layers <- character(length(series))
+  for (i in seq_along(series)) {
+    nxt <- cum + series[[i]]$values
+    pts <- c(sprintf("%.1f,%.1f", xs, y_at(nxt)), rev(sprintf("%.1f,%.1f", xs, y_at(cum))))
+    layers[i] <- sprintf('<polygon points="%s" fill="%s" stroke="#fff" stroke-width=".6"/>', paste(pts, collapse = " "), series[[i]]$color)
+    cum <- nxt
+  }
+  show <- seq_len(n) %% 2 == 1 | seq_len(n) == n
+  xlab <- paste(sprintf('<text x="%.1f" y="%d" font-size="7.5" text-anchor="middle" fill="#8A9399">%s</text>',
+                        xs[show], height - 6, years[show]), collapse = "")
+  sprintf('<div class="chart"><svg viewBox="0 0 %d %d" width="100%%" xmlns="http://www.w3.org/2000/svg">%s%s%s</svg></div>',
+          width, height, grid, paste(layers, collapse = ""), xlab)
+}
+
+#' Vertical bars with a benchmark line (mean years of schooling)
+bar_benchmark_svg <- function(labels, values, benchmark, color = "#404040", bench_color = "#F0B429") {
+  n <- length(values)
+  width <- 230; height <- 70; left <- 26; right <- 226; top <- 11.5; bottom <- 54
+  y_max <- max(c(values, benchmark), na.rm = TRUE)
+  ticks <- c(0, benchmark / 2, benchmark)
+  y_at <- function(v) bottom - v / y_max * (bottom - top)
+  slot <- (right - left) / n
+  bw <- slot * 0.5
+  cx <- left + (seq_len(n) - 0.5) * slot
+  sprintf(
+    '<div class="chart"><svg viewBox="0 0 %d %d" width="100%%" xmlns="http://www.w3.org/2000/svg">%s<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="%s" stroke-width="2"/>%s</svg></div>',
+    width, height,
+    paste(sprintf('<text x="22" y="%.1f" font-size="7.5" text-anchor="end" fill="#8A9399">%s</text>', y_at(ticks) + 3, fmt_num(ticks, 1)), collapse = ""),
+    left, y_at(benchmark), right, y_at(benchmark), bench_color,
+    paste(sprintf(
+      '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/><text x="%.1f" y="%.1f" font-size="7.5" text-anchor="middle" fill="#404040" font-weight="700">%s</text><text x="%.1f" y="65" font-size="7" text-anchor="middle" fill="#5B6B78">%s</text>',
+      cx - bw / 2, y_at(values), bw, bottom - y_at(values), color,
+      cx, y_at(values) - 2, fmt_num(values, 1), cx, labels
+    ), collapse = "")
+  )
+}
+
+
+# ---- Donuts ------------------------------------------------------------------
+
+#' Small ring with the value in the middle (children under 5)
+ring_svg <- function(pct, text, color = "var(--c)", text_color = color) {
+  dash <- if (has_val(pct)) max(0, min(100, pct)) / 100 * 175.9 else 0
+  sprintf(
+    '<svg viewBox="0 0 70 70" class="ring"><circle cx="35" cy="35" r="28" fill="none" stroke="#E6E6E6" stroke-width="7"/><circle cx="35" cy="35" r="28" fill="none" stroke="%s" stroke-width="7" stroke-dasharray="%.1f 175.9" transform="rotate(-90 35 35)"/><text x="35" y="39" font-size="11" text-anchor="middle" fill="%s" font-weight="700">%s</text></svg>',
+    color, dash, text_color, text
+  )
+}
+
+#' Donut made of arcs with the share printed on each (land composition)
+donut_svg <- function(shares, colors, center_label, center_value, center_color = "#3E7F2B") {
+  cx <- 75; ro <- 71; ri <- 44.02; rl <- 57.5
+  pt <- function(r, a) c(cx + r * sin(a), cx - r * cos(a))
+  total <- sum(shares)
+  a0 <- 0
+  segs <- character(length(shares))
+  for (i in seq_along(shares)) {
+    frac <- shares[i] / total
+    a1 <- a0 + frac * 2 * pi
+    if (frac >= 0.9999) {
+      segs[i] <- sprintf('<circle cx="%1$d" cy="%1$d" r="%2$.2f" fill="none" stroke="%3$s" stroke-width="%4$.2f"/>',
+                         cx, (ro + ri) / 2, colors[i], ro - ri)
+    } else {
+      large <- if (frac > 0.5) 1 else 0
+      p1 <- pt(ro, a0); p2 <- pt(ro, a1); p3 <- pt(ri, a1); p4 <- pt(ri, a0)
+      segs[i] <- sprintf(
+        '<path d="M%.1f,%.1f A%.1f,%.1f 0 %d 1 %.1f,%.1f L%.1f,%.1f A%.2f,%.2f 0 %d 0 %.1f,%.1f Z" fill="%s" stroke="#fff" stroke-width="1.5"/>',
+        p1[1], p1[2], ro, ro, large, p2[1], p2[2], p3[1], p3[2], ri, ri, large, p4[1], p4[2], colors[i])
+    }
+    if (frac >= 0.04) {
+      lp <- pt(rl, (a0 + a1) / 2)
+      segs[i] <- paste0(segs[i], sprintf('<text x="%.1f" y="%.1f" font-size="8.5" font-weight="700" text-anchor="middle" fill="#fff">%s%%</text>',
+                                         lp[1], lp[2] + 3, fmt_num(frac * 100, 1)))
+    }
+    a0 <- a1
+  }
+  sprintf(
+    '<svg viewBox="0 0 150 150" class="donut" xmlns="http://www.w3.org/2000/svg">%s<text x="75" y="70" font-size="9" text-anchor="middle" fill="#404040">%s</text><text x="75" y="86" font-size="14" font-weight="900" text-anchor="middle" fill="%s">%s</text></svg>',
+    paste(segs, collapse = ""), center_label, center_color, center_value
+  )
 }
