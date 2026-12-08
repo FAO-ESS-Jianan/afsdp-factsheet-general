@@ -98,3 +98,16 @@ outcome1_blocks <- list(
   p3.1 = o1_p3.1, p3.2 = o1_p3.2, p3.3 = o1_p3.3,
   p4 = o1_p4, p5 = o1_p5
 )
+
+# Sub-indicators (afs_uid) of each block, used for the links to the AFS Data
+# Platform (see R/2-transform/links.R). Names are short labels, shown when a
+# source line lists several indicators of the same source.
+outcome1_uids <- list(
+  p1   = c(crops = "7", livestock = "972"),
+  p2   = "6",
+  p3.1 = c(crops = "N0056", "N0058", "N0059", "N0061", "N0062", "N0063", "N0064", "N0065", "N0066"),
+  p3.2 = c(livestock = "44", "41", "40", "39", "43", "42"),
+  p3.3 = c(capture = "N0073", aquaculture = "N0074"),
+  p4   = "125",
+  p5   = "115"
+)

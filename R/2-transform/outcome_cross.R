@@ -130,3 +130,17 @@ outcome_cross_blocks <- list(
   p1 = oc_p1, p2 = oc_pending, p3 = oc_pending, p4 = oc_pending, p5 = oc_pending,
   p6 = oc_p6, p7 = oc_p7
 )
+
+# Sub-indicators (afs_uid) of each block, see outcome1_uids
+outcome_cross_uids <- list(
+  s2  = c(`GDP growth` = "N0015"),
+  s4  = c(`GDP per capita` = "N0012"),
+  s9  = c(`food exports` = "N0049", `food imports` = "N0050"),
+  s10 = c(`AFF value added` = "N0020"),
+  s15 = c(population = "N0003"),
+  s16 = c(`rural population` = "N0009"),
+  s23 = c(`food inflation` = "N0019"),
+  p1  = c(`food inflation` = "N0019"),
+  p6  = c(expenditure = "828", `share of GDP` = "827"),
+  p7  = "826"
+)

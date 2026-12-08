@@ -40,5 +40,6 @@ src/*.so
 src/*.dll
 
 
-data
+# data
 output
+/data

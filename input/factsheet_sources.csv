@@ -1,57 +1,16 @@
-afs_source_code,block,source_note,reference
-faostat_qv,,"FAOSTAT (FAO, 2025), Value of Agricultural Production (QV)","FAO. 2025. FAOSTAT: Value of Agricultural Production (QV)."
-faostat_oea,,"FAOSTAT (FAO, 2025), Employment Indicators: Agriculture (OEA)","FAO. 2025. FAOSTAT: Employment Indicators (OEA), ILO modelled estimates."
-faostat_qcl,,"FAOSTAT (FAO, 2025), Crops and livestock products (QCL)","FAO. 2025. FAOSTAT: Crops and livestock products (QCL)."
-fao_fishstat_globalproduction,,"FishStat (FAO, 2025), Global fisheries and aquaculture production","FAO. 2025. FishStat: Global production."
-faostat_mk,,"FAOSTAT (FAO, 2025), Macro Indicators (MK)","FAO. 2025. FAOSTAT: Macro Indicators (MK)."
-faostat_sdgb,,"FAOSTAT (FAO, 2025), SDG Indicators (SDGB)","FAO. 2025. FAOSTAT: SDG Indicators (SDGB)."
-faostat_cahd,,"FAOSTAT (FAO, 2025), Cost and Affordability of a Healthy Diet (CAHD)","FAO. 2025. FAOSTAT: Cost and Affordability of a Healthy Diet (CAHD)."
-faostat_fs,,"FAOSTAT (FAO, 2025), Suite of Food Security Indicators (FS)","FAO. 2025. FAOSTAT: Suite of Food Security Indicators (FS)."
-unstats_sdg,,"UNSD (2025), Global SDG Indicators Database","UNSD. 2025. Global SDG Indicators Database."
-faostat_rl,,"FAOSTAT (FAO, 2025), Land Use (RL)","FAO. 2025. FAOSTAT: Land Use (RL)."
-fao_aquastat_wateruse,,"AQUASTAT (FAO, 2025), Water use","FAO. 2025. AQUASTAT."
-faostat_gt,,"FAOSTAT (FAO, 2025), Emissions totals (GT)","FAO. 2025. FAOSTAT: Emissions totals (GT), AR5 GWP."
-unesco_opri,,"UNESCO UIS (2025), Other Policy Relevant Indicators (OPRI)","UNESCO Institute for Statistics. 2025. Other Policy Relevant Indicators."
-wb_wdi,,"World Bank (2025), World Development Indicators (WDI)","World Bank. 2025. World Development Indicators."
-faostat_cp,,"FAOSTAT (FAO, 2025), Consumer Price Indices (CP)","FAO. 2025. FAOSTAT: Consumer Price Indices (CP)."
-faostat_qv,outcome1.p1,"FAOSTAT (FAO, 2025), Value of Agricultural Production (QV), agriculture total, thousand Int$, constant 2014 to 2016 prices, {baseline} to {year}",
-faostat_oea,outcome1.p2,"FAOSTAT (FAO, 2025), Value added per worker (OEA), constant 2015 US$, ILO modelled employment, {baseline} to {year}",
-faostat_qcl,outcome1.p3.1,"FAOSTAT (FAO, 2025), Crops and livestock products (QCL), production quantity and global ranking, {year}",
-faostat_qcl,outcome1.p3.2,"FAOSTAT (FAO, 2025), Crops and livestock products (QCL), production quantity and global ranking, {year}",
-fao_fishstat_globalproduction,outcome1.p3.3,"FishStat (FAO, 2025), capture fisheries and aquaculture production, tonnes live weight, {year}",
-faostat_mk,outcome1.p4,"FAOSTAT (FAO, 2025), Macro Indicators (MK), value added of manufacture of food and beverages, USD million, {year}",
-faostat_sdgb,outcome1.p5,"FAOSTAT (FAO, 2025), SDG 6.4.1 Water use efficiency in agriculture, USD per m3, {year}, with World and {sub_region} as comparators",
-faostat_sdgb,outcome2.p1,"FAOSTAT (FAO, 2025), SDG 2.1.2 Prevalence of moderate or severe food insecurity, total population, {year}",
-faostat_sdgb,outcome2.p4,"FAOSTAT (FAO, 2025), Number of moderately or severely food insecure people, millions, {year}",
-faostat_sdgb,outcome2.p2_3,"FAOSTAT (FAO, 2025), SDG 2.1.2 by sex, adult population, {baseline} and {year}",
-,outcome2.p5,"FAOSTAT (FAO, 2025), Food and Diet, energy supply by food group over all food groups","FAO. 2025. FAOSTAT: Food and Diet."
-faostat_cahd,outcome2.p6,"FAOSTAT (FAO, 2025), Cost and Affordability of a Healthy Diet (CAHD): cost of a healthy diet, people unable to afford it, {year}",
-faostat_cahd,outcome2.p8,"FAOSTAT (FAO, 2025), Cost and Affordability of a Healthy Diet (CAHD): cost of a healthy diet, people unable to afford it, {year}",
-faostat_sdgb,outcome2.p7,"FAOSTAT (FAO, 2025), SDG 2.1.1 Prevalence of undernourishment, {year}",
-faostat_fs,outcome2.p9,"FAOSTAT (FAO, 2025), Prevalence of obesity in the adult population (18 years and older), {year}",
-unstats_sdg,outcome2.p10,"UNSD (2025), SDG 2.2.3 Prevalence of anaemia among women of reproductive age (15 to 49 years), {year}",
-,outcome2.p11,"UNSD (2025), SDG 2.2.1 and 2.2.2, UNICEF, WHO and World Bank Joint Malnutrition Estimates, children under 5, {year}; targets as recorded in the framework (2030)","UNICEF, WHO and World Bank. 2025. Joint Child Malnutrition Estimates."
-unstats_sdg,outcome2.p12,"UNSD (2025), SDG 2.2.1 and 2.2.2, UNICEF, WHO and World Bank Joint Malnutrition Estimates, children under 5, {year}; targets as recorded in the framework (2030)",
-unstats_sdg,outcome2.p13,"UNSD (2025), SDG 2.2.1 and 2.2.2, UNICEF, WHO and World Bank Joint Malnutrition Estimates, children under 5, {year}; targets as recorded in the framework (2030)",
-faostat_rl,outcome3.p1_2_3,"FAOSTAT (FAO, 2025), Land Use (RL), agricultural land, cropland, permanent meadows and pastures, and forest land, change {baseline} to {year}",
-faostat_sdgb,outcome3.p4,"FAOSTAT (FAO, 2025), SDG 6.4.2 Level of water stress, {year}",
-fao_aquastat_wateruse,outcome3.p5,"AQUASTAT (FAO, 2025), Agricultural water withdrawal as % of total water withdrawal, {year}",
-faostat_gt,outcome3.p6_7,"FAOSTAT (FAO, 2025), Agrifood systems emissions, AR5, {year}",
-faostat_gt,outcome3.p6_7.chart,"FAOSTAT (FAO, 2025), Agrifood systems emissions by component, Mt CO2eq, {baseline} to {year}",
-faostat_gt,outcome3.p8,"FAOSTAT (FAO, 2025), Emissions totals, AR5, kt CO2eq, {baseline} and {year}",
-faostat_oea,outcome4.p1,"ILO modelled estimates via FAOSTAT (FAO, 2025), Share of employment in agriculture in total employment, {baseline} and {year}",
-faostat_oea,outcome4.p2,"ILO modelled estimates via FAOSTAT (FAO, 2025), Employment in agriculture by sex, thousands, {year}",
-faostat_oea,outcome4.p3,"FAO model via FAOSTAT (FAO, 2025), Share of agrifood systems employment in total employment, {baseline} and {year}",
-unesco_opri,outcome4.p4,"UNESCO UIS (2025), Mean years of schooling, population 25 years and older, {year}",
-wb_wdi,outcome4.p5,"World Bank WDI (2025), Net migration and population, net migration rate per 1,000 population, {baseline} to {year}",
-wb_wdi,outcome4.p6,"World Bank WDI (2025), SDG 1.1.1 Poverty headcount ratio (2021 PPP), {year}",
-wb_wdi,outcome4.p7,"World Bank WDI (2025), Gini index, {year}",
-,outcome4.p8,"World Bank ASPIRE (2025), Coverage of social protection and labour programmes, total population","World Bank. 2025. ASPIRE: The Atlas of Social Protection Indicators of Resilience and Equity."
-,outcomeC.profile,"World Bank WDI (GDP per capita PPP, GDP growth, population, rural population, food exports and imports as % of merchandise trade); FAOSTAT (FAO, 2025), Consumer Price Indices (food inflation) and Macro Indicators (AFF value added); UN DESA WPP 2024 (young population). Latest value, {year}",
-faostat_cp,outcomeC.p1,"FAOSTAT (FAO, 2025), Consumer Price Indices (CP), food price inflation, annual mean of monthly values, {baseline} to {year}",
-,outcomeC.p2,"UNSD SDG database via FAOSTAT (FAO, 2025), Direct agriculture loss attributed to disasters, current USD","UNSD. 2025. Global SDG Indicators Database."
-,outcomeC.p3,"FAO (2025), Dietary sourcing flexibility index","FAO. 2025. Dietary sourcing flexibility index."
-,outcomeC.p4,"FAOSTAT (FAO, 2025), SDG 2.5.2 Proportion of local breeds at risk of extinction","FAO. 2025. FAOSTAT: SDG Indicators (SDGB)."
-,outcomeC.p5,"FAOSTAT (FAO, 2025), SDG 2.5.1a Plant genetic resources accessions stored ex situ","FAO. 2025. FAOSTAT: SDG Indicators (SDGB)."
-faostat_sdgb,outcomeC.p6,"FAOSTAT (FAO, 2025), Government expenditure (agriculture share) and agriculture share of GDP, {baseline} to {year}",
-faostat_sdgb,outcomeC.p7,"FAOSTAT (FAO, 2025), SDG 2.a.1 Agriculture orientation index for government expenditures, {baseline} to {year}",
+afs_source_code,source_abbr,source_full
+faostat_qv,FAOSTAT QV,FAO. 2025. FAOSTAT: Value of Agricultural Production (QV).
+faostat_oea,FAOSTAT OEA,"FAO. 2025. FAOSTAT: Employment Indicators: Agriculture (OEA), ILO modelled estimates."
+faostat_qcl,FAOSTAT QCL,FAO. 2025. FAOSTAT: Crops and livestock products (QCL).
+fao_fishstat_globalproduction,FAO FishStat,FAO. 2025. FishStat: Global fisheries and aquaculture production.
+faostat_mk,FAOSTAT MK,FAO. 2025. FAOSTAT: Macro Indicators (MK).
+faostat_sdgb,FAOSTAT SDGB,FAO. 2025. FAOSTAT: SDG Indicators (SDGB).
+faostat_cahd,FAOSTAT CAHD,FAO. 2025. FAOSTAT: Cost and Affordability of a Healthy Diet (CAHD).
+faostat_fs,FAOSTAT FS,FAO. 2025. FAOSTAT: Suite of Food Security Indicators (FS).
+unstats_sdg,UNSD SDG,UNSD. 2025. Global SDG Indicators Database.
+faostat_rl,FAOSTAT RL,FAO. 2025. FAOSTAT: Land Use (RL).
+fao_aquastat_wateruse,FAO AQUASTAT,FAO. 2025. AQUASTAT: Water use.
+faostat_gt,FAOSTAT GT,"FAO. 2025. FAOSTAT: Emissions totals (GT), AR5 GWP."
+unesco_opri,UIS OPRI,UNESCO Institute for Statistics. 2025. Other Policy Relevant Indicators (OPRI).
+wb_wdi,World Bank WDI,World Bank. 2025. World Development Indicators (WDI).
+faostat_cp,FAOSTAT CP,FAO. 2025. FAOSTAT: Consumer Price Indices (CP).

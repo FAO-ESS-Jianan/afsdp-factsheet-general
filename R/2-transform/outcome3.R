@@ -143,3 +143,12 @@ o3_p8 <- function(ctx) {
 outcome3_blocks <- list(
   p1_2_3 = o3_p1_2_3, p4 = o3_p4, p5 = o3_p5, p6_7 = o3_p6_7, p8 = o3_p8
 )
+
+# Sub-indicators (afs_uid) of each block, see outcome1_uids
+outcome3_uids <- list(
+  p1_2_3 = c(`agricultural land` = "663", cropland = "664", pastures = "51", forest = "665"),
+  p4     = "675",
+  p5     = "112",
+  p6_7   = c("690", "691", "692", "693"),
+  p8     = c("694", "695", "696")
+)

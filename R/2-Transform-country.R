@@ -35,11 +35,18 @@ script_dir  <- "R/2-transform"
 # NULL = all countries of dim_area; or a test list such as c("CHL", "FRA")
 countries <- NULL
 
+# Links to the indicators on the AFS Data Platform (see R/2-transform/links.R)
+link_settings <- list(
+  url  = "https://data.review.fao.org/agrifood-systems-data/#/explore",
+  from = 2015,
+  to   = 2026
+)
+
 
 # ---- 2. Load functions and data ---------------------------------------------
 
 for (f in c("utils.R", "outcome1.R", "outcome2.R", "outcome3.R", "outcome4.R",
-            "outcome_cross.R")) {
+            "outcome_cross.R", "links.R")) {
   source(file.path(script_dir, f), local = TRUE)
 }
 
@@ -51,8 +58,23 @@ outcomes <- list(
   outcomeC = outcome_cross_blocks
 )
 
+# Sub-indicators of each block (for $uid and $links)
+uids <- list(
+  outcome1 = outcome1_uids,
+  outcome2 = outcome2_uids,
+  outcome3 = outcome3_uids,
+  outcome4 = outcome4_uids,
+  outcomeC = outcome_cross_uids
+)
+
 if (!file.exists(in_file)) stop(in_file, " not found: run R/1-Extract-general_factsheet.R first.")
 db <- read_rds(in_file)
+
+indicators <- indicator_table(db$cfg_stage_tbl)
+missing_uids <- setdiff(unlist(uids), indicators$uid)
+if (length(missing_uids) > 0) {
+  warning("afs_uid not in cfg_stage_tbl: ", paste(missing_uids, collapse = ", "))
+}
 
 
 # ---- 3. Prepare the data: one list per area, split by sub-indicator ---------
@@ -114,10 +136,11 @@ run_block <- function(block_fun, ctx) {
 
 run_country <- function(iso) {
   ctx <- country_context(iso)
-  c(
-    list(meta = ctx$meta),
-    map(outcomes, \(blocks) map(blocks, run_block, ctx = ctx))
-  )
+  computed <- map(outcomes, \(blocks) map(blocks, run_block, ctx = ctx))
+  computed <- imap(computed, \(blocks, outcome) {
+    add_links(blocks, uids[[outcome]], indicators, ctx$meta$m49_code, link_settings)
+  })
+  c(list(meta = ctx$meta), computed)
 }
 
 if (is.null(countries)) countries <- sort(db$dim_area$iso3c)

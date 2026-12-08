@@ -1,39 +1,26 @@
 # =============================================================================
-# Source lines ("Source: ...") and page footers, from input/factsheet_sources.csv
+# Source lines under the blocks, with links, and page footers
 # =============================================================================
 #
-# Columns of the CSV
-#   afs_source_code  source code of the data (the `source` of a block, e.g.
-#                    faostat_qv). Empty is allowed on a row that has a block.
-#   block            optional. A block of the data (outcome1.p1, outcome2.p6,
-#                    ...) or a group used by the report (outcomeC.profile,
-#                    outcome3.p6_7.chart). Empty = default row of the code.
-#   source_note      text printed after "Source: " under the block.
-#   reference        text listed under "Sources." in the page footer.
+# input/factsheet_sources.csv, one row per afs_source_code:
+#   afs_source_code  source code of the data, as in cfg_stage_tbl.csv
+#   source_abbr      short name printed under the blocks ("FAOSTAT QV")
+#   source_full      full reference listed under "Sources." in the page footer
+#                    (plain text, no link)
 #
-# How a block finds its row
-#   1. the row with the same block, if its afs_source_code is empty or the
-#      same as the block's source (so a block whose data moves to another
-#      source falls back to step 2);
-#   2. otherwise the default row of its afs_source_code (block empty).
-#   The footer reference is the one of the row found, or of the default row
-#   of the code when that is empty.
-#
-# Placeholders in source_note
-#   {year}        latest year of the block
-#   {baseline}    baseline year of the block
-#   {country}     country name
-#   {sub_region}  sub-region name (comparisons)
-#   A placeholder with no value is dropped with the "to"/"and"/"," around it.
+# The links come with the data: every block has $links, one row per indicator
+# (uid, themes, source, label, url), built by R/2-Transform-country.R (see
+# R/2-transform/links.R). Under a block the line reads
+#   Source: FAOSTAT QV, 2015-2024                one indicator: all of it is the link
+#   Source: FAOSTAT QV, 2015-2024 (crops, livestock)
+#                                                several: each label is a link
 
 load_sources <- function(file) {
   if (!file.exists(file)) stop(file, " not found.")
   s <- utils::read.csv(file, colClasses = "character", na.strings = c("", "NA"),
                        encoding = "UTF-8", check.names = FALSE, strip.white = TRUE)
-  need <- c("afs_source_code", "block", "source_note")
-  miss <- setdiff(need, names(s))
+  miss <- setdiff(c("afs_source_code", "source_abbr", "source_full"), names(s))
   if (length(miss) > 0) stop(file, ": missing column(s) ", paste(miss, collapse = ", "))
-  if (!"reference" %in% names(s)) s$reference <- NA_character_
   s
 }
 
@@ -64,62 +51,32 @@ find_first <- function(x, name) {
   NULL
 }
 
+#' Years of a block: latest and baseline (NA when missing)
 block_years <- function(b) {
-  if (is.null(b)) return(list(year = NA, baseline = NA))
+  if (is.null(b)) return(c())
   year <- b$years$latest
   if (!has_val(year)) year <- find_first(b$display, "year") %||% NA
   base <- b$years$baseline
   if (!has_val(base)) {
-    base <- find_first(b$display, "since") %||%
-      find_first(b$values, "baseline_year") %||% NA
+    base <- find_first(b$display, "since") %||% find_first(b$values, "baseline_year") %||% NA
   }
-  list(year = year, baseline = base)
+  y <- suppressWarnings(as.integer(c(base, year)))
+  y[!is.na(y)]
 }
 
-fill_note <- function(note, year = NA, baseline = NA) {
-  sub_region <- file_dat$meta$sub_region$name
-  if (!has_val(sub_region)) sub_region <- "the sub-region"
-  note <- gsub("{country}", REPORT_COUNTRY_NAME, note, fixed = TRUE)
-  note <- gsub("{sub_region}", sub_region, note, fixed = TRUE)
-  if (has_val(baseline)) {
-    note <- gsub("{baseline}", baseline, note, fixed = TRUE)
-  } else {
-    note <- gsub("\\{baseline\\}\\s+(to|and)\\s+", "", note)
-    note <- gsub(",?\\s*\\{baseline\\}", "", note)
-  }
-  if (has_val(year)) {
-    note <- gsub("{year}", year, note, fixed = TRUE)
-  } else {
-    note <- gsub("(,|\\s+to|\\s+and)?\\s*\\{year\\}", "", note)
-  }
-  note <- gsub("\\s+([,;.])", "\\1", note)
-  trimws(gsub(",\\s*$", "", note))
+#' "2015-2024", "2024" or "" from a set of years
+year_label <- function(y) {
+  if (length(y) == 0) return("")
+  if (min(y) == max(y)) as.character(y[1]) else sprintf("%d&ndash;%d", min(y), max(y))
 }
 
-# Row of the CSV for a key (block path or group) and/or a source code
-source_row <- function(key, code = NA) {
-  s <- SOURCES
-  if (!is.null(key) && !is.na(key)) {
-    r <- s[!is.na(s$block) & s$block == key, , drop = FALSE]
-    if (nrow(r) > 0) {
-      ok <- is.na(r$afs_source_code) | is.na(code) | r$afs_source_code == code
-      if (any(ok)) return(r[which(ok)[1], , drop = FALSE])
-    }
+source_info <- function(code) {
+  r <- SOURCES[!is.na(SOURCES$afs_source_code) & SOURCES$afs_source_code == code, , drop = FALSE]
+  if (nrow(r) == 0) {
+    warning("No row in factsheet_sources.csv for ", code)
+    return(list(abbr = code, full = NA_character_))
   }
-  if (!is.na(code)) {
-    r <- s[is.na(s$block) & !is.na(s$afs_source_code) & s$afs_source_code == code, , drop = FALSE]
-    if (nrow(r) > 0) return(r[1, , drop = FALSE])
-  }
-  NULL
-}
-
-row_reference <- function(r) {
-  ref <- r$reference
-  if (is.na(ref) && !is.na(r$afs_source_code)) {
-    d <- source_row(NULL, r$afs_source_code)
-    if (!is.null(d)) ref <- d$reference
-  }
-  ref
+  list(abbr = r$source_abbr[1] %||% code, full = r$source_full[1])
 }
 
 # References collected for the footer of the current page
@@ -130,40 +87,40 @@ add_reference <- function(ref) {
   if (!is.na(ref)) .page_refs$items <- unique(c(.page_refs$items, ref))
 }
 
-#' "Source: ..." line for one or more blocks
+#' "Source: ..." line for one or more blocks, one entry per source code
 #' @param ... block paths, e.g. "outcome2.p6", "outcome2.p8"
-#' @param key a group row of the CSV that replaces the rows of the blocks
-#' @param year,baseline override the years taken from the blocks
-src <- function(..., key = NULL, year = NULL, baseline = NULL) {
+#' @param year override the years taken from the blocks
+src <- function(..., year = NULL) {
   paths <- c(...)
   blocks <- lapply(paths, get_block)
   shown <- vapply(blocks, is_shown, logical(1))
   # Years come from the blocks that are drawn (all of them if none is)
   use <- if (any(shown)) which(shown) else seq_along(blocks)
 
-  rows <- list()
-  if (!is.null(key)) {
-    code <- if (length(use) > 0) blocks[[use[1]]]$source %||% NA else NA
-    r <- source_row(key, code)
-    if (!is.null(r)) {
-      yrs <- if (length(use) > 0) block_years(blocks[[use[1]]]) else list(year = NA, baseline = NA)
-      rows <- list(list(r = r, year = year %||% yrs$year, baseline = baseline %||% yrs$baseline))
-    }
+  links <- list()
+  for (i in use) {
+    l <- blocks[[i]]$links
+    if (is.null(l) || nrow(l) == 0) next
+    yrs <- if (!is.null(year) && !is.na(year)) as.integer(year) else block_years(blocks[[i]])
+    l <- as.data.frame(l, stringsAsFactors = FALSE)
+    links[[length(links) + 1]] <- data.frame(l, years = I(rep(list(yrs), nrow(l))))
   }
-  if (length(rows) == 0) {
-    for (i in use) {
-      b <- blocks[[i]]
-      r <- source_row(paths[i], b$source %||% NA)
-      if (is.null(r)) next
-      yrs <- block_years(b)
-      rows[[length(rows) + 1]] <- list(r = r, year = year %||% yrs$year, baseline = baseline %||% yrs$baseline)
-    }
-  }
-  if (length(rows) == 0) return("")
+  if (length(links) == 0) return("")
+  links <- do.call(rbind, links)
 
-  notes <- unique(vapply(rows, function(x) fill_note(x$r$source_note, x$year, x$baseline), character(1)))
-  for (x in rows) add_reference(row_reference(x$r))
-  sprintf('<div class="src">Source: %s</div>', paste(notes, collapse = "; "))
+  items <- vapply(unique(links$source), function(code) {
+    l <- links[links$source == code, , drop = FALSE]
+    yl <- year_label(unlist(l$years))
+    l <- l[!duplicated(l$themes), , drop = FALSE]
+    info <- source_info(code)
+    add_reference(info$full)
+    text <- paste0(info$abbr, if (yl == "") "" else paste0(", ", yl))
+    a <- function(url, label) sprintf('<a href="%s" target="_blank" rel="noopener">%s</a>', html_escape(url), label)
+    if (nrow(l) == 1) return(a(l$url, text))
+    labels <- ifelse(is.na(l$label), paste0("[", seq_len(nrow(l)), "]"), l$label)
+    sprintf("%s (%s)", text, paste(mapply(a, l$url, labels), collapse = ", "))
+  }, character(1))
+  sprintf('<div class="src">Source: %s</div>', paste(items, collapse = "; "))
 }
 
 #' Footer of a page: references used on it + notes; resets the list

@@ -16,6 +16,9 @@
 #   years     latest and baseline year
 #   unit, source, flag   of the underlying series
 #   compare   world and sub_region, each with its own status
+#   uid       sub-indicators (afs_uid) of the block
+#   links     indicators of the block with their AFS Data Platform url
+#             (added by R/2-Transform-country.R, see R/2-transform/links.R)
 #
 # Changes (change_pct, diff_pct) are always percentages: 12.3 means +12.3%.
 

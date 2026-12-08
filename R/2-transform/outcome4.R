@@ -146,3 +146,14 @@ outcome4_blocks <- list(
   p1 = o4_p1, p2 = o4_p2, p3 = o4_p3, p4 = o4_p4,
   p5 = o4_p5, p6 = o4_p6, p7 = o4_p7, p8 = o4_p8
 )
+
+# Sub-indicators (afs_uid) of each block, see outcome1_uids
+outcome4_uids <- list(
+  p1 = c(`agriculture employment` = "715"),
+  p2 = c(`agriculture employment` = "710", "711"),
+  p3 = c(`agrifood systems employment` = "718"),
+  p4 = c("720", "721", "722"),
+  p5 = c(`net migration` = "726", population = "N0003"),
+  p6 = c("733", "734", "735"),
+  p7 = "740"
+)

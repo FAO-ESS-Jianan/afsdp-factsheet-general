@@ -6,8 +6,10 @@
 # Layout  A4 pages of input/SCOPE_AFS_Factsheet_Chile _v2_publication_09_09_26 5.html
 # Data    data/2_processed/db-general_factsheet-countries.rds
 #         (made by R/2-Transform-country.R)
-# Sources input/factsheet_sources.csv: the "Source: ..." lines and the
-#         footer references, see assets/R/sources.R
+# Sources input/factsheet_sources.csv (by afs_source_code): short name under
+#         the blocks and full reference in the footer. The links to the
+#         indicators on the AFS Data Platform come with the data ($links of
+#         each block, built by R/2-Transform-country.R), see assets/R/sources.R
 # Icons   assets/icons/ (taken from the HTML template). The ranked products
 #         have no icon for now: see ranking_icon_html() in assets/R/helpers.R
 #
@@ -533,7 +535,7 @@ chart <- show_block(o3_p67, "Emissions by component", function(b) {
     legend_html(stages, stage_colors)
   )
 })
-chart <- paste0(chart, src("outcome3.p6_7", key = "outcome3.p6_7.chart"))
+chart <- paste0(chart, src("outcome3.p6_7"))
 
 source_icons <- c("Livestock" = "livestock.png", "Agricultural land" = "agricultural-land.png", "Crops" = "crop-land.png")
 source_labels <- c("Livestock" = "Emissions from livestock", "Agricultural land" = "Emissions on agricultural land", "Crops" = "Emissions from crops")
@@ -780,7 +782,7 @@ cat_html(
   sprintf('<div class="head" style="background:#6F8FAF">%s</div>',
           if (is.na(profile_year)) "Socio-economic profile" else sprintf("Socio-economic profile (%s)", profile_year)),
   '<table class="tiles">', paste(sprintf('<tr>%s</tr>', vapply(rows, paste, character(1), collapse = "")), collapse = ""), '</table>',
-  src(unique(vapply(tiles, `[[`, character(1), "path")), key = "outcomeC.profile", year = profile_year),
+  src(unique(vapply(tiles, `[[`, character(1), "path")), year = profile_year),
   paste(vapply(unique(vapply(tiles, `[[`, character(1), "path")), function(p) status_badge(get_block(p)), character(1)), collapse = "")
 )
 ```

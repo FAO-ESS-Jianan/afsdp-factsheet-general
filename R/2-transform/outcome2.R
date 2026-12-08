@@ -108,3 +108,18 @@ outcome2_blocks <- list(
   p1 = o2_p1, p2_3 = o2_p2_3, p4 = o2_p4, p5 = o2_p5, p6 = o2_p6, p7 = o2_p7,
   p8 = o2_p8, p9 = o2_p9, p10 = o2_p10, p11 = o2_p11, p12 = o2_p12, p13 = o2_p13
 )
+
+# Sub-indicators (afs_uid) of each block, see outcome1_uids
+outcome2_uids <- list(
+  p1   = "130",
+  p2_3 = c("131", "132"),
+  p4   = "139",
+  p6   = c(cost = "658"),
+  p7   = "128",
+  p8   = c(unaffordability = "659", population = "N0003"),
+  p9   = "147",
+  p10  = "145",
+  p11  = c(`wasting and overweight` = "143"),
+  p12  = c(`wasting and overweight` = "144"),
+  p13  = c(stunting = "142")
+)

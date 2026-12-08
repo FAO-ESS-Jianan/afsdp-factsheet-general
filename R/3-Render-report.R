@@ -25,7 +25,7 @@ data_file <- here("data", "2_processed", "db-general_factsheet-countries.rds")
 out_dir   <- here("output", "general_factsheet_report")
 
 # NULL = all countries in the data; or a list such as c("CHL", "FRA")
-countries <- NULL
+countries <- c("ARG", "CHL")
 
 # TRUE = skip countries with no data at all (e.g. Antarctica)
 skip_no_data <- FALSE
