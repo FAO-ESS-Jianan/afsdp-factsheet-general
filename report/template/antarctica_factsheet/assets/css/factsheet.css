@@ -1,0 +1,181 @@
+/* =========================================================================
+   General Factsheet: A4 pages
+   From input/SCOPE_AFS_Factsheet_Chile _v2_publication_09_09_26 5.html.
+   Each .page sets --c (accent) and --k (big numbers).
+   The pages grow with their content (min-height 297mm) instead of clipping.
+   ========================================================================= */
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#8C97A0;font-family:"Lato","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#404040;-webkit-font-smoothing:antialiased;font-size:10pt;line-height:1.3}
+#title-block-header,header#title-block-header{display:none}
+main.content,#quarto-content,#quarto-document-content{max-width:none;margin:0;padding:0}
+#quarto-document-content{padding-top:6mm}
+
+.page{width:210mm;min-height:297mm;margin:0 auto 6mm;background:#fff;position:relative;page-break-after:always;break-after:page;display:flex;flex-direction:column}
+.page table{border-collapse:separate;border-spacing:0;width:100%;margin:0}
+.page td{vertical-align:top;padding:0;border:0}
+.page p{margin:0}
+.page img{max-width:none}
+
+/* ---- Masthead ---- */
+.mast td{vertical-align:middle;padding:0}
+.mastlogo{width:0;white-space:nowrap;background:#01203F}
+.mastimg{display:block;height:24mm;width:auto}
+.mastfill{height:24mm;position:relative;overflow:hidden;background:#01203F}
+.mastfill svg{position:absolute;left:0;top:0;height:24mm;width:100%}
+.masttag{position:absolute;right:7mm;top:0;height:24mm;display:flex;align-items:center;color:#C6D6E6;font-size:7.6pt;line-height:1.4;text-align:right}
+.masttag b{display:block;color:#fff;font-weight:700;font-size:9.5pt;letter-spacing:.02em}
+.accent{height:1.4mm;background:var(--c);font-size:0}
+
+/* ---- Side band and sheet ---- */
+.band{position:absolute;top:35mm;bottom:12mm;width:7.5mm;background:var(--c)}
+.band.left{left:8mm;border-radius:2mm 0 0 2mm}
+.band.right{right:8mm;border-radius:0 2mm 2mm 0}
+.band span{position:absolute;left:0;top:0;width:7.5mm;height:100%;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;color:#fff;font-size:8.5pt;letter-spacing:.1em;line-height:7.5mm;white-space:nowrap}
+.sheet{flex:1 0 auto;padding-top:9.6mm;padding-bottom:4mm}
+.padL{padding-left:19mm;padding-right:12mm}
+.padR{padding-left:12mm;padding-right:19mm}
+.padN{padding-left:14mm;padding-right:14mm}
+
+/* ---- Footer ---- */
+.ft{font-size:6.2pt;color:#5B6B78;line-height:1.35;padding-bottom:5mm}
+.ft b{color:#404040}
+.ft p{margin:0 0 .9mm}
+.ftrule{border-top:.45mm solid var(--c);margin-bottom:1.4mm}
+
+/* ---- Titles ---- */
+.page h1{font-size:14pt;font-weight:300;margin:0 0 1.8mm;letter-spacing:.01em;line-height:1.2;border:0;padding:0;color:#404040}
+.page h1 b{font-weight:900;color:#1F2F3A}
+.intro{font-size:8.2pt;line-height:1.4;color:#5B6B78;margin:0 0 3mm;padding-left:2.5mm;border-left:.5mm solid var(--c)}
+.page p.intro{margin:0 0 3mm}
+.sec{border-top:.45mm solid var(--c);padding:2.2mm 0 2.4mm 2.4mm;font-size:7.8pt;color:#5B6B78;margin-top:3.2mm;line-height:1.25}
+.sec:before{content:"|";color:#5B6B78;font-weight:700;margin-right:1.5mm}
+.sec.first{margin-top:0}
+.h2{font-size:11pt;margin:0 0 .6mm}
+.sub{font-size:7.4pt;color:#A6A6A6;padding-bottom:1.2mm;border-bottom:.25mm solid #D9D9D9;margin-bottom:2mm}
+.head{text-align:center;font-weight:900;font-size:10.5pt;padding:1.6mm 0;color:#fff;margin:3mm 0 2.5mm}
+
+/* ---- Text and numbers ---- */
+.src{font-size:6pt;color:#A6A6A6;line-height:1.25;padding:2mm 0 .5mm}
+.src a{color:inherit;text-decoration:none;border-bottom:.15mm dotted #A6A6A6}
+.src a:hover{color:#5B6B78;border-bottom-style:solid}
+@media print{.src a{border-bottom:0}}
+.big{color:var(--k);font-weight:900;line-height:1}
+.grey{color:#A6A6A6}
+.stat{font-size:8.6pt;line-height:1.4}
+.mid{vertical-align:middle !important}
+.r{text-align:right}
+.c{text-align:center}
+.na-value{color:#A6A6A6;font-weight:700}
+.chg-good{color:#3E8E2F;font-weight:900}
+.chg-bad{color:#C8392B;font-weight:900}
+
+/* ---- Missing data ---- */
+.absent{border:.3mm dashed #C9CFD3;border-radius:1.2mm;padding:2.4mm 2.6mm;margin-top:1.5mm;font-size:7.2pt;color:#8A9399;line-height:1.35;font-style:italic;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.absent b{display:block;font-size:7.8pt;color:#8A9399;margin-bottom:.4mm;font-style:normal;text-align:center}
+.absent .penguin{display:block;font-size:16pt;line-height:1;margin-bottom:1mm;font-style:normal}
+.status-inline{font-size:6.6pt;color:#A6A6A6;font-weight:400}
+
+/* ---- Icons ---- */
+.ic{display:inline-block;width:auto;vertical-align:middle}
+.ic-muted{filter:grayscale(1) brightness(.45)}
+.ic-slot{height:8mm}
+.people{margin:2.5mm 0;line-height:0}
+.people .ic{margin-right:.6mm}
+
+/* ---- Legend, bars, pill, boxes ---- */
+.lg{font-size:6.6pt;color:#5B6B78;padding-top:1.6mm;text-align:center}
+.lg i{width:2.4mm;height:2.4mm;display:inline-block;margin:0 1mm 0 0;vertical-align:middle}
+.lg span{margin:0 2mm;white-space:nowrap;display:inline-block}
+.pill{background:#E0E0E0;color:#404040;font-size:8.8pt;text-align:center;padding:1.5mm 0;margin:0 6mm 2mm;border-radius:.6mm}
+.bar{font-size:0;height:3.4mm;background:#E0E0E0;border-radius:.4mm}
+.bar i{display:inline-block;height:3.4mm;background:var(--c);border-radius:.4mm}
+.rlab{font-size:7pt;letter-spacing:.08em;text-transform:uppercase;margin-top:1mm}
+.rbox{border:.35mm solid var(--c);border-radius:5mm;padding:4mm 4.5mm;margin-top:1mm}
+.box3>tbody>tr>td{padding:0 3mm;border-left:.25mm solid #D9D9D9}
+.box3>tbody>tr>td:first-child{border-left:0;padding-left:0}
+.box3>tbody>tr>td:last-child{padding-right:0}
+.panel{background:#F5F5F5;padding:3mm 3.5mm;border-radius:1mm}
+.split{border-top:.25mm solid #D9D9D9;margin-top:2.5mm;padding-top:2.5mm}
+.vr{border-right:.25mm solid #D9D9D9}
+.chart svg,.spark svg{display:block}
+.chart{margin-top:2mm}
+.ring{width:24mm;height:24mm}
+.donut{width:42mm;height:42mm;display:block;margin:0 auto}
+
+/* ---- Outcome 1 ---- */
+.kpi .cell{padding:2.4mm 3mm 1.2mm}
+.kpi td.l{border-right:.25mm solid #D9D9D9}
+.kq{font-size:8.2pt;padding-bottom:1.6mm;border-bottom:.25mm dashed #D9D9D9;margin-bottom:2.5mm}
+.k1{text-align:center;color:var(--c);font-size:16pt;font-weight:900;line-height:1}
+.k1 .u{font-size:9pt;font-weight:400;color:#404040}
+.k1 small{display:block;color:#404040;font-size:9.5pt;font-weight:400;margin-top:1mm}
+.spark{margin-top:3mm}
+.spark-yrs td{color:var(--c);font-size:7.4pt;font-weight:700}
+.chg{text-align:center;border-top:.25mm dashed #D9D9D9;margin-top:2mm;padding-top:2mm;font-size:8.6pt;color:#5B6B78}
+.chg u{display:block;text-decoration:none;font-size:6.6pt;color:#A6A6A6;margin-top:.6mm}
+.ptitle{font-size:11.2pt;text-align:center;padding:0 0 2mm}
+.pgrid>tbody>tr>td{width:33.33%;padding:0 2.5mm;border-left:.25mm solid #D9D9D9}
+.pgrid>tbody>tr>td:first-child{border-left:0;padding-left:0}
+.pgrid>tbody>tr>td:last-child{padding-right:0}
+.prow{border-bottom:.25mm solid #E6E6E6}
+.prow:last-of-type{border-bottom:0}
+.prow td{padding:1.7mm 0;vertical-align:middle}
+.rk{display:block;color:var(--c);font-weight:900;font-size:11.5pt;line-height:1}
+.rks{display:block;color:#A6A6A6;font-size:6.6pt;margin-top:.6mm}
+.plab{font-size:7pt;margin-top:1mm}
+.pv{display:block;color:var(--c);font-size:14pt;font-weight:900;line-height:1}
+.pu{display:block;color:#A6A6A6;font-size:6.6pt;margin-top:.6mm}
+.bot>tbody>tr>td{width:50%;padding:0 3mm 0 0}
+.bot>tbody>tr>td+td{border-left:.25mm solid #D9D9D9;padding:0 0 0 3.5mm}
+.wu{font-size:10pt;line-height:1.35;padding-top:1.5mm}
+.wu b{color:var(--c);font-size:17pt;font-weight:900}
+.wu .u{font-weight:900;color:var(--c);font-size:11pt}
+.mult{font-size:12pt;font-weight:900;color:#404040;line-height:1.5}
+.mult span{font-size:8pt;font-weight:400;color:#5B6B78;margin-left:1.5mm}
+
+/* ---- Outcome 3 ---- */
+.emi{border:.3mm solid #A9D179;background:#F3F8EC;padding:2.5mm;margin-top:2mm;border-radius:1mm}
+
+/* ---- Cross-cutting ---- */
+.tiles{border-spacing:2mm 2mm !important;margin:-2mm !important;width:calc(100% + 4mm) !important}
+.tile{border:.3mm solid #C5D1DE;border-left:.9mm solid #6F8FAF;padding:2.2mm 2.4mm;height:17mm;background:#fff}
+.tile td{vertical-align:middle}
+.tile .l{font-size:8pt}
+.tile .v{font-size:12.5pt;font-weight:900;color:#6F8FAF;line-height:1.1;margin-top:.8mm}
+.tile .v small{font-size:6.6pt;font-weight:400;color:#8A9399}
+.kv{font-size:7.8pt;line-height:1.4;margin:2.5mm 0}
+.kv b{font-size:10.5pt;font-weight:900}
+.kv .absent-inline{font-style:italic;color:#8A9399}
+
+/* ---- Disclaimer and annex ---- */
+.disclaimer{font-size:8.6pt;line-height:1.5;color:#404040}
+.disclaimer p{margin:0 0 3mm}
+.disclaimer h2{font-size:10pt;font-weight:900;color:#1F2F3A;margin:6mm 0 2mm;border:0;padding:0}
+.disclaimer a{color:inherit}
+.annex{font-size:7pt;line-height:1.35}
+.annex th{text-align:left;font-weight:700;color:#5B6B78;padding:1.2mm 1.5mm;border-bottom:.35mm solid var(--c)}
+.annex td{padding:1.1mm 1.5mm !important;border-bottom:.2mm solid #E6E6E6 !important;vertical-align:top}
+.annex tr.grp td{font-weight:900;color:#fff;padding:1.3mm 1.5mm !important;border-bottom:0 !important}
+.annex a{color:#404040;text-decoration:none;border-bottom:.15mm dotted #A6A6A6}
+.annex .yr{white-space:nowrap;color:#5B6B78}
+.refs{font-size:7.4pt;line-height:1.45;margin:0;padding-left:4mm}
+.refs li{margin-bottom:1mm}
+
+/* ---- Status badges (params$show_status) ---- */
+.status-badge{display:inline-block;margin:1mm 1mm 0 0;padding:.4mm 1.4mm;border-radius:.8mm;font-size:6pt;font-family:monospace;background:#EEF2F5;color:#5B6B78}
+.status-badge--ok{background:#E6F4EA;color:#2E7D32}
+.status-badge--partial,.status-badge--threshold{background:#FFF4E0;color:#A25E00}
+.status-badge--no_data,.status-badge--not_available{background:#F1F1F1;color:#6B7280}
+.status-badge--error{background:#FDE8E8;color:#B42318}
+
+@page{size:A4 portrait;margin:0}
+@media print{
+  body{background:#fff}
+  #quarto-document-content{padding-top:0}
+  .page{margin:0}
+}
+@media screen and (max-width:220mm){
+  .page{margin-left:0}
+}
