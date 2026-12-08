@@ -1,0 +1,887 @@
+---
+# =============================================================================
+# General Factsheet: one country, from data/2_processed/
+# =============================================================================
+#
+# Data   data/2_processed/db-general_factsheet-countries.rds
+#        (made by R/2-Transform-country.R)
+#
+# Render one country (from the project folder):
+#   quarto render report/template/general_factsheet/general_factsheet_report.qmd -P iso3c:CHL
+# or from R:
+#   quarto::quarto_render(
+#     here::here("report/template/general_factsheet/general_factsheet_report.qmd"),
+#     execute_params = list(iso3c = "CHL")
+#   )
+# The result is general_factsheet_report.html next to this file: rename or
+# move it afterwards. (Giving --output for a file in another folder fails
+# with embed-resources in some Quarto versions.)
+#
+# Params
+#   iso3c        country code, as in dim_area
+#   show_status  true = show the status of every block (for checking)
+#
+# Blocks without data show a "No data available" card: see assets/R/status.R.
+# Icons are placeholders for now: see icon_img() in assets/R/helpers.R.
+title: "General Factsheet"
+author: "SCOPE"
+format:
+  html:
+    embed-resources: true
+    smooth-scroll: true
+    theme: cosmo
+    css: assets/css/factsheet.css
+    grid:
+      body-width: 1100px
+editor: source
+execute:
+  echo: false
+  warning: false
+  message: false
+params:
+  iso3c: "CHL"
+  show_status: false
+---
+
+```{r setup}
+library(here)
+
+invisible(try(Sys.setlocale("LC_CTYPE", "en_US.UTF-8"), silent = TRUE))
+
+report_dir <- here("report", "template", "general_factsheet")
+source(file.path(report_dir, "assets", "R", "helpers.R"))
+source(file.path(report_dir, "assets", "R", "status.R"))
+
+db_file <- here("data", "2_processed", "db-general_factsheet-countries.rds")
+if (!file.exists(db_file)) stop(db_file, " not found: run R/2-Transform-country.R first.")
+db <- readRDS(db_file)
+
+REPORT_COUNTRY <- params$iso3c
+if (!REPORT_COUNTRY %in% names(db)) stop("Country not found in the data: ", REPORT_COUNTRY)
+file_dat <- db[[REPORT_COUNTRY]]
+rm(db)
+
+REPORT_COUNTRY_NAME <- file_dat$meta$name
+COUNTRY_NAME <- REPORT_COUNTRY_NAME   # used by the status messages
+SHOW_STATUS <- isTRUE(params$show_status)
+
+dynamic_title <- paste0("General Factsheet - ", REPORT_COUNTRY_NAME)
+knitr::knit_hooks$set(document = function(x) {
+  sub("title: .*?\n", paste0("title: \"", dynamic_title, "\"\n"), x)
+})
+
+icon_user <- read_icon("user.svg")
+icon_male <- read_icon("male.svg")
+icon_female <- read_icon("female.svg")
+icon_meal <- read_icon("meal.svg")
+
+#' KPI card (outcome 1 and 4) from a block with a time series
+kpi_from_block <- function(b, lead, value, unit, caption, color = "#59C1C4") {
+  ts <- b$values$time_series
+  kpi_card(
+    lead = lead, value = value, unit = unit, caption = caption,
+    sparkline_html = kpi_sparkline_svg(ts$year, ts$value, color),
+    years = c(min(ts$year), b$years$latest),
+    pct_change = b$values$change_pct,
+    since_year = b$years$baseline
+  )
+}
+
+kpi_status_col <- function(b, title) {
+  sprintf('<div class="kpi-col">%s</div>', status_card(b, title))
+}
+```
+
+<!-- =====================================================================
+     OUTCOME 1 — Pre- and post-production
+     ===================================================================== -->
+
+```{r o1-open, results='asis'}
+cat_html(outcome_open(
+  1,
+  "OUTCOME 1 &middot; ENHANCED PRE- AND POST-PRODUCTION",
+  sprintf("Pre- and post-production &mdash; <b>%s</b>", REPORT_COUNTRY_NAME),
+  "This outcome refers to the capacity of agrifood systems to sustainably generate food and agricultural outputs through efficient resource use, productivity gains and well-functioning value chains."
+))
+```
+
+```{r o1-kpis, results='asis'}
+cat_html(section_header("Growth in agricultural output does not necessarily imply proportional gains in productivity"))
+
+p1 <- file_dat$outcome1$p1
+card1 <- if (is_shown(p1)) {
+  kpi_from_block(
+    p1,
+    lead = sprintf("In %s, agriculture in %s generates", p1$years$latest, REPORT_COUNTRY_NAME),
+    value = p1$display$value, unit = "thousand Int$", caption = "in gross production value"
+  )
+} else {
+  kpi_status_col(p1, "Value of agricultural production")
+}
+
+p2 <- file_dat$outcome1$p2
+card2 <- if (is_shown(p2)) {
+  kpi_from_block(
+    p2,
+    lead = sprintf("In %s, each agricultural worker generates", p2$years$latest),
+    value = p2$display$value, unit = "US$", caption = "in value added per worker"
+  )
+} else {
+  kpi_status_col(p2, "Agricultural value added per worker")
+}
+
+cat_html('<div class="kpi-row">', card1, card2, '</div>')
+cat_html(status_badge(p1), status_badge(p2))
+```
+
+```{r o1-ranking, results='asis'}
+cat_html(section_header("Production volumes and global rankings help contextualize the role of key products within AFS"))
+
+ranking_cards <- function(b, with_icon = TRUE) {
+  items <- b$display$items
+  paste(vapply(seq_len(nrow(items)), function(i) {
+    ranking_card(
+      items$rank[i], "in the world",
+      if (with_icon) ranking_icon_html(items$item[i]) else "",
+      items$item[i], items$value[i], items$unit[i]
+    )
+  }, character(1)), collapse = "")
+}
+
+cat_html('<div class="ranking-panel">')
+cat_html('<div class="ranking-panel-title">Leading agricultural products and global production ranking</div>')
+cat_html('<div class="ranking-grid">')
+
+cat_html('<div><div class="ranking-group-title">Crops production</div>')
+cat_html(show_block(file_dat$outcome1$p3.1, "Crop production", ranking_cards))
+cat_html('</div>')
+
+cat_html('<div><div class="ranking-group-title">Livestock production</div>')
+cat_html(show_block(file_dat$outcome1$p3.2, "Livestock production", ranking_cards))
+cat_html('</div>')
+
+cat_html('<div><div class="ranking-group-title">Fishery production</div>')
+cat_html(show_block(file_dat$outcome1$p3.3, "Fishery production", \(b) ranking_cards(b, with_icon = FALSE)))
+cat_html('</div>')
+
+cat_html('</div>')
+cat_html('</div>')
+```
+
+```{r o1-value-water, results='asis'}
+cat_html('<div class="two-col">')
+
+cat_html('<div>')
+cat_html(section_header("Value addition beyond primary production is a key component of agrifood systems"))
+cat_html(show_block(file_dat$outcome1$p4, "Food &amp; beverage manufacturing value added", function(b) {
+  sprintf(
+    '<div class="big-stat">%s<span class="unit"> USD million</span></div><div class="stat-line">Food &amp; beverage manufacturing &mdash; value added in %s</div>',
+    txt(b$display$value), b$display$year
+  )
+}))
+cat_html('</div>')
+
+cat_html('<div>')
+cat_html(section_header("Resource use efficiency shapes the economic performance of agrifood systems"))
+cat_html(show_block(file_dat$outcome1$p5, "Water use efficiency in agriculture", function(b) {
+  sprintf(
+    '<div class="big-stat">%s<span class="unit"> USD</span></div><div class="stat-line">generated for each cubic meter of water withdrawn (%s)</div>
+     <div style="display:flex; align-items:center; gap:1rem; margin-top:0.5rem;">
+       <div class="resource-icon">%s</div>
+       <ul class="stat-line"><li>%s</li><li>%s</li></ul>
+     </div>',
+    txt(b$display$value), b$display$year, icon_img("coin-water.png"),
+    cmp_times(b$compare$world), cmp_times(b$compare$sub_region)
+  )
+}))
+cat_html('</div>')
+
+cat_html('</div>')
+```
+
+```{r o1-close, results='asis'}
+cat_html(outcome_close())
+```
+
+<!-- =====================================================================
+     OUTCOME 2 — Food, nutrition and health
+     ===================================================================== -->
+
+```{r o2-open, results='asis'}
+cat_html(outcome_open(
+  2,
+  "OUTCOME 2 &middot; FOOD, NUTRITION AND HEALTH",
+  sprintf("Food, nutrition and health &mdash; <b>%s</b>", REPORT_COUNTRY_NAME),
+  "This outcome refers to the ability of agrifood systems to ensure that all people have regular access to sufficient, safe and nutritious foods that support healthy diets and active lives."
+))
+```
+
+```{r o2-insecurity, results='asis'}
+cat_html(section_header("Food insecurity highlights persistent challenges in the functioning of agrifood systems"))
+
+fi1 <- file_dat$outcome2$p1
+fi4 <- file_dat$outcome2$p4
+fi23 <- file_dat$outcome2$p2_3
+
+if (!is_shown(fi1) && !is_shown(fi4) && !is_shown(fi23)) {
+  cat_html(status_card(fi1, "Moderate or severe food insecurity"))
+} else {
+  cat_html('<div class="callout-box"><div class="callout-grid">')
+
+  # Left: "1 in N people" (the percentage when N would be 1)
+  left <- show_block(fi1, "Moderate or severe food insecurity", function(b) {
+    n <- b$values$one_in_n
+    head <- if (has_val(n)) {
+      sprintf('<div class="big-stat">1 <span class="unit">in</span> %s <span class="unit">PEOPLE</span></div><div class="people-icons">%s</div>',
+              b$display$one_in_n, people_icons(n, 1, icon_user))
+    } else {
+      sprintf('<div class="big-stat">%s<span class="unit">%%</span></div>', txt(b$display$value))
+    }
+    sprintf('%s<div class="stat-line">%s in %s experience <strong>moderate or severe</strong> food insecurity (%s)</div>',
+            head, if (has_val(n)) "" else "of people", REPORT_COUNTRY_NAME, b$display$year)
+  })
+  cat_html('<div class="callout-col">', left, '</div>')
+
+  cat_html('<div class="callout-divider"></div>')
+
+  # Right: number of people, men and women
+  number <- if (is_shown(fi4)) {
+    sprintf('%s <span class="unit">million people affected</span> (%s)', txt(fi4$display$value), fi4$display$year)
+  } else {
+    sprintf('%s <span class="unit">million people affected</span>', NA_HTML)
+  }
+
+  sex_line <- function(sex, label, icon) {
+    d <- if (is_shown(fi23)) fi23$display[[sex]] else NULL
+    v <- fi23$values[[sex]]
+    change <- if (!is.null(v) && has_val(v$change_pct)) {
+      sprintf('<br><small>%s since %s</small>', d$change, d$since)
+    } else ""
+    sprintf('<div class="stat-line"><span class="stat-icon">%s</span>%s %s%%%s</div>',
+            icon, label, txt(d$value), change)
+  }
+
+  cat_html(sprintf(
+    '<div class="callout-col">
+       <div class="big-stat"><span class="big-stat-icon">%s</span>%s</div>
+       <hr>
+       <div class="two-col">%s%s</div>
+     </div>',
+    icon_meal, number,
+    sex_line("male", "Male", icon_male), sex_line("female", "Female", icon_female)
+  ))
+
+  cat_html('</div></div>')
+  cat_html(status_badge(fi1), status_badge(fi4), status_badge(fi23))
+}
+```
+
+```{r o2-availability, results='asis'}
+cat_html(section_header("Food availability does not necessarily translate into economic access to a healthy diet"))
+cat_html('<div class="two-col">')
+
+# ----------------------------------------------------------------------
+# 1. Food supply composition
+# ----------------------------------------------------------------------
+cat_html('<div>')
+cat_html(section_subtitle("Food supply composition (% of total supply)"))
+
+# Expected when available: values$top_food_groups with food_group, share_pct
+cat_html(show_block(file_dat$outcome2$p5, "Food supply composition", function(b) {
+  df5 <- b$values$top_food_groups
+  rows <- vapply(seq_len(nrow(df5)), function(i) {
+    bar_row(df5$food_group[i], df5$share_pct[i], sprintf("%s%%", fmt_num(df5$share_pct[i], 1)))
+  }, character(1))
+  paste0('<div class="bar-list">', paste(rows, collapse = ""), '</div>')
+}))
+cat_html('</div>')
+
+# ----------------------------------------------------------------------
+# 2. Cost and affordability
+# ----------------------------------------------------------------------
+cat_html('<div>')
+cat_html(section_subtitle("Cost and affordability (healthy diet)"))
+
+p6 <- file_dat$outcome2$p6
+p7 <- file_dat$outcome2$p7
+p8 <- file_dat$outcome2$p8
+
+if (!is_shown(p6) && !is_shown(p7) && !is_shown(p8)) {
+  cat_html(status_card(p6, "Cost and affordability of a healthy diet"))
+} else {
+  year_of <- function(b) if (is_shown(b)) sprintf(" (%s)", b$display$year) else ""
+  cat_html(sprintf(
+    '<div class="panel-box">
+       <div class="big-stat">%s <span class="unit">USD PPP</span></div>
+       <div class="stat-line">Per person per day%s</div>
+       <hr>
+       <div class="big-stat">%s<span class="unit">%%</span></div>
+       <div class="stat-line">of the population cannot afford a healthy diet%s</div>
+       <div class="stat-line" style="margin-top:0.4rem;"><strong>%s million</strong> people cannot afford a healthy diet (estimate)</div>
+       <hr>
+       <div class="stat-line">Prevalence of undernourishment: <strong>%s%%</strong>%s</div>
+     </div>',
+    if (is_shown(p6)) txt(p6$display$value) else NA_HTML, year_of(p6),
+    if (is_shown(p8)) txt(p8$display$prevalence) else NA_HTML, year_of(p8),
+    if (is_shown(p8)) txt(p8$display$number) else NA_HTML,
+    if (is_shown(p7)) txt(p7$display$value) else NA_HTML, year_of(p7)
+  ))
+  cat_html(status_badge(p6), status_badge(p8), status_badge(p7))
+}
+cat_html('</div>')
+
+cat_html('</div>')
+```
+
+```{r o2-nutrition, results='asis'}
+cat_html(section_header("Nutrition outcomes provide a critical lens on the performance of the agrifood system and its impact on population health"))
+cat_html('<div class="two-col">')
+
+compare_row <- function(b, label) {
+  if (is_shown(b)) {
+    value <- paste0(txt(b$display$value), "%")
+    country <- sprintf("%s (%s)", REPORT_COUNTRY_NAME, b$display$year)
+    region <- b$compare$sub_region
+    world <- b$compare$world
+    refs <- sprintf('<span>%s <strong>%s%%</strong></span><span>World <strong>%s%%</strong></span>',
+                    cmp_area(region), cmp_value(region), cmp_value(world))
+  } else {
+    value <- NA_HTML
+    country <- status_message(if (is.null(b)) "no_data" else b$status)
+    refs <- ""
+  }
+  sprintf(
+    '<div class="compare-row">
+       <div class="compare-row-main">
+         <div class="label">%s</div>
+         <div class="value">%s</div>
+         <div class="country">%s</div>
+       </div>
+       <div class="compare-row-refs">%s</div>
+     </div>',
+    label, value, country, refs
+  )
+}
+
+p9 <- file_dat$outcome2$p9
+p10 <- file_dat$outcome2$p10
+
+cat_html('<div>')
+cat_html('<div class="panel-box">',
+         compare_row(p9, "Adults &mdash; Obesity"),
+         compare_row(p10, "Women (15&ndash;49) &mdash; Anemia"),
+         '</div>')
+cat_html(status_badge(p9), status_badge(p10))
+cat_html('</div>')
+
+cat_html('<div>')
+cat_html(section_subtitle("Children under 5 years"))
+
+child_donut <- function(b, label) {
+  if (!is_shown(b)) {
+    return(donut_svg(0, label, "n/a", "Data not available", color = "#D1D5DB"))
+  }
+  target_note <- sprintf("2030 SDG target: <strong>%s%%</strong>", b$values$sdg_target)
+  if (!has_number(b)) {
+    return(donut_svg(0, label, txt(b$display$value), target_note, color = "#D1D5DB"))
+  }
+  donut_svg(
+    b$values$latest_value, label, b$display$headline,
+    sprintf("%s (%s)", target_note, b$display$year),
+    is_target_met = isTRUE(b$values$target_met), color = "#F28E2B"
+  )
+}
+
+p11 <- file_dat$outcome2$p11
+p12 <- file_dat$outcome2$p12
+p13 <- file_dat$outcome2$p13
+
+cat_html('<div class="donut-row">')
+cat_html(child_donut(p11, "WASTING"))
+cat_html(child_donut(p12, "OVERWEIGHT"))
+cat_html(child_donut(p13, "STUNTING"))
+cat_html('</div>')
+cat_html(status_badge(p11), status_badge(p12), status_badge(p13))
+cat_html('</div>')
+
+cat_html('</div>')
+```
+
+```{r o2-close, results='asis'}
+cat_html(outcome_close())
+```
+
+
+<!-- =====================================================================
+     OUTCOME 3 — Protected environment and natural resources
+     ===================================================================== -->
+
+```{r o3-open, results='asis'}
+cat_html(outcome_open(
+  3,
+  "OUTCOME 3 &middot; PROTECTED ENVIRONMENT AND NATURAL RESOURCES",
+  sprintf("Protected environment and natural resources &mdash; <b>%s</b>", REPORT_COUNTRY_NAME),
+  "This outcome refers to the capacity of agrifood systems to sustainably manage natural resources, protect ecosystems and biodiversity, and reduce environmental pressures such as land degradation, water stress and greenhouse-gas emissions."
+))
+```
+
+```{r o3-land, results='asis'}
+cat_html(section_header("Land use patterns shape the balance between agricultural production and ecosystem functions and the potential for land-based expansion within agrifood systems"))
+
+# The platform has no total land area: the donut shows the composition of
+# agricultural land, and forest is given as a share of land area.
+cat_html(show_block(file_dat$outcome3$p1_2_3, "Land structure and composition", function(b) {
+  v <- b$values
+  d <- b$display
+  fy <- v$forest
+
+  change_row <- function(label, change_pct) {
+    sprintf(
+      '<div class="change-row"><div class="change-row-label">%s</div><div class="change-row-value">%s<span class="change-row-dots"></span></div></div>',
+      label, change_html(change_pct)
+    )
+  }
+  forest_label <- if (has_val(fy$latest_year) && has_val(fy$baseline_year)) {
+    sprintf("Forest area <small>(%s&ndash;%s)</small>", fy$baseline_year, fy$latest_year)
+  } else "Forest area"
+
+  changes <- paste0(
+    change_row(sprintf("Agricultural land <small>(%s&ndash;%s)</small>", d$since, d$year), v$agricultural_land$change_pct),
+    change_row(forest_label, fy$change_pct),
+    sprintf('<div class="stat-line" style="margin-top:0.6rem;">Forest covers <strong>%s%%</strong> of land area%s</div>',
+            txt(d$forest$share_of_land),
+            if (has_val(fy$latest_year)) sprintf(" (%s)", fy$latest_year) else "")
+  )
+
+  land_colors <- c(cropland = "#3E7F2B", pastures = "#A9D179")
+  shares <- c(cropland = v$cropland$share_pct, pastures = v$pastures$share_pct)
+  shares <- shares[!is.na(shares)]
+  donut <- if (length(shares) > 0 && sum(shares) > 0) {
+    multi_donut_svg(shares, land_colors[names(shares)],
+                    sprintf("%s Mha", d$agricultural_land$value), "Agricultural land")
+  } else {
+    placeholder_card("Composition of agricultural land not available.")
+  }
+  legend <- paste(sprintf(
+    '<span class="land-legend-item"><span class="land-legend-swatch" style="background:%s"></span>%s</span>',
+    land_colors, c("Cropland", "Pastures")
+  ), collapse = "")
+
+  ag_row <- function(label, part, icon) {
+    sprintf(
+      '<div class="ag-comp-row">
+        <div>
+          <div class="ag-comp-label">%s</div>
+          <div class="change-row-value">%s</div>
+          <div class="ag-comp-subtitle">(%s&ndash;%s)</div>
+        </div>
+        <div class="ag-comp-icon">%s</div>
+        <div class="ag-comp-value">%s</div>
+      </div>',
+      label, change_html(part$change_pct), d$since, d$year, icon,
+      if (has_val(part$share_pct)) paste0(fmt_num(part$share_pct, 0), "%") else NA_HTML
+    )
+  }
+
+  paste0(
+    sprintf('<div class="land-card"><div class="land-card-title">Land structure and composition (%s)</div>', d$year),
+    '<div class="land-card-grid">',
+    '<div class="land-changes">', changes, '</div>',
+    '<div class="land-donut-col">', donut, '<div class="land-legend">', legend, '</div></div>',
+    '<div class="land-ag-composition">',
+    '<div class="ag-comp-title">Agricultural land composition</div><div class="ag-comp-subtitle">Share of agricultural land</div>',
+    ag_row("Crop land", v$cropland, icon_img("crop-land.png")),
+    ag_row("Pastures", v$pastures, icon_img("pastures.png")),
+    '</div>',
+    '</div></div>'
+  )
+}))
+```
+
+```{r o3-water, results='asis'}
+cat_html(section_header("Water availability and the intensity of its use provide context on the pressure exerted by agrifood systems on freshwater resources"))
+
+cat_html('<div class="water-banner">Water use and pressure</div>')
+cat_html('<div class="two-col">')
+
+cat_html(sprintf('<div class="water-item"><div class="water-icon">%s</div><div>', icon_img("water-stress.png")))
+cat_html(section_subtitle("Water Stress (SDG 6.4.2)"))
+cat_html(show_block(file_dat$outcome3$p4, "Water stress", function(b) {
+  sprintf(
+    '<div class="big-stat">%s<span class="unit">%%</span></div><div class="stat-line">%s SDG low-stress threshold (%s%%) &mdash; %s</div>',
+    txt(b$display$value), b$display$position, b$values$threshold, b$display$year
+  )
+}))
+cat_html('</div></div>')
+
+cat_html(sprintf('<div class="water-item"><div class="water-icon">%s</div><div>', icon_img("water-withdrawal.png")))
+cat_html(section_subtitle("Agricultural share of water withdrawals"))
+cat_html(show_block(file_dat$outcome3$p5, "Agricultural share of water withdrawals", function(b) {
+  sprintf(
+    '<div class="big-stat">%s<span class="unit">%%</span></div><div class="stat-line">(%s)</div>
+     <ul class="stat-line"><li>%s</li><li>%s</li></ul>',
+    txt(b$display$value), b$display$year,
+    cmp_times(b$compare$sub_region), cmp_times(b$compare$world)
+  )
+}))
+cat_html('</div></div>')
+
+cat_html('</div>')
+```
+
+```{r o3-emissions, results='asis'}
+cat_html(section_header("Productivity gains often come with trade-offs"))
+
+o3_p67 <- file_dat$outcome3$p6_7
+o3_p8 <- file_dat$outcome3$p8
+
+cat_html('<div class="emissions-row">')
+
+cat_html('<div class="emissions-total">')
+cat_html(section_subtitle("Agrifood system emissions"))
+cat_html(show_block(o3_p67, "Agrifood system emissions", function(b) {
+  sprintf('<div class="big-stat">%s</div><div class="stat-line">Total agrifood system emissions, million tonnes CO2eq (%s)</div>',
+          txt(b$display$value), b$display$year)
+}))
+cat_html('</div>')
+
+cat_html('<div class="emissions-chart">')
+cat_html(show_block(o3_p67, "Emissions over time", function(b) {
+  ts <- b$values$time_series
+  stages <- c("Farm gate", "Land-use change", "Pre- and post-production")
+  # Only years with all three stages, so that the stack is complete
+  per_year <- table(ts$year[ts$item %in% stages])
+  years67 <- sort(as.integer(names(per_year)[per_year == length(stages)]))
+  series_value <- function(item_name) {
+    vapply(years67, function(y) ts$value[ts$year == y & ts$item == item_name][1], numeric(1))
+  }
+  if (length(years67) < 2 || sum(vapply(stages, \(s) sum(series_value(s)), numeric(1))) <= 0) {
+    return(status_card(list(status = "no_data"), "Emissions by stage"))
+  }
+  stacked_area_svg(years67, list(
+    list(label = "Farm gate", color = "#294C33", values = series_value("Farm gate")),
+    list(label = "Land-use change", color = "#BFCB94", values = series_value("Land-use change")),
+    list(label = "Pre- and post", color = "#4E6A3D", values = series_value("Pre- and post-production"))
+  ))
+}))
+cat_html('</div>')
+
+cat_html('<div class="emissions-sources">')
+cat_html(section_subtitle("Largest on-farm emission sources"))
+cat_html(show_block(o3_p8, "Emission sources", function(b) {
+  src <- b$display$sources
+  chg <- b$values$sources$change_pct
+  paste(vapply(seq_len(nrow(src)), function(i) {
+    change <- if (has_val(chg[i])) {
+      # Rising emissions are the unwelcome direction: colors flipped
+      up <- chg[i] >= 0
+      sprintf(' <span style="color:%s; font-size:0.75rem;">%s%s%%</span>',
+              if (up) "var(--color-negative)" else "var(--color-positive)",
+              if (up) "&uarr;" else "&darr;", fmt_num(abs(chg[i]), 1))
+    } else ""
+    sprintf(
+      '<div class="emission-box"><div class="emission-label">%s</div><div class="emission-value">%s <span class="emission-unit">thousand tonnes CO2eq</span>%s</div></div>',
+      src$item[i], src$value[i], change
+    )
+  }, character(1)), collapse = "")
+}))
+cat_html('</div>')
+
+cat_html('</div>')
+```
+
+```{r o3-close, results='asis'}
+cat_html(outcome_close())
+```
+
+<!-- =====================================================================
+     OUTCOME 4 — Livelihoods, poverty and inequality
+     ===================================================================== -->
+
+```{r o4-open, results='asis'}
+cat_html(outcome_open(
+  4,
+  "OUTCOME 4 &middot; LIVELIHOODS, POVERTY AND INEQUALITY",
+  sprintf("Livelihoods, poverty, and inequality &mdash; <b>%s</b>", REPORT_COUNTRY_NAME),
+  "This outcome refers to the ability of agrifood systems to generate decent employment, fair incomes and economic opportunities that support inclusive and resilient rural and agrifood communities."
+))
+
+# Change since the baseline year: arrow + percent, green/red by sign only
+chg_line <- function(change_ratio, since_year) {
+  if (!has_val(change_ratio)) return("")
+  arrow <- if (change_ratio >= 0) "&uarr;" else "&darr;"
+  color <- if (change_ratio >= 0) "var(--color-positive)" else "var(--color-negative)"
+  sprintf(
+    '<div class="stat-line" style="margin-top:0.3rem;"><span style="color:%s;font-weight:700;">%s%s%%</span> <small style="color:var(--color-text-secondary);">since %s</small></div>',
+    color, arrow, fmt_num(abs(change_ratio), 1), since_year
+  )
+}
+
+# Comparison with World, as a percentage difference
+compare_line <- function(cmp) {
+  if (is.null(cmp) || !has_val(cmp$diff_pct)) return("")
+  sprintf('<div class="stat-line">%s</div>', cmp$display$percent)
+}
+
+# "1 in N employed people" (the percentage when N would be 1)
+share_block <- function(b, sector_html) {
+  n <- b$values$one_in_n
+  head <- if (has_val(n)) {
+    sprintf('<div class="big-stat">1 <span class="unit">in</span> %s</div><div class="people-icons">%s</div>',
+            b$display$one_in_n, people_icons(n, 1, icon_user))
+  } else {
+    sprintf('<div class="big-stat">%s<span class="unit">%%</span></div>', txt(b$display$value))
+  }
+  paste0(
+    head,
+    sprintf('<div class="stat-line">%semployed people in %s work in %s (%s)</div>',
+            if (has_val(n)) "" else "of ", REPORT_COUNTRY_NAME, sector_html, b$display$year),
+    compare_line(b$compare$world),
+    chg_line(b$values$change_pct, b$years$baseline)
+  )
+}
+```
+
+```{r o4-employment, results='asis'}
+cat_html(section_header("Employment in agrifood system illustrates the sector's role in the economy and labour structure"))
+
+cat_html('<div class="two-col">')
+
+cat_html('<div>')
+cat_html(show_block(file_dat$outcome4$p1, "Employment in agriculture",
+                    \(b) share_block(b, "<strong>agriculture</strong>")))
+cat_html('</div>')
+
+cat_html('<div>')
+cat_html(sprintf('<div class="role-icons">%s%s%s</div>',
+                 icon_img("farmer.png"), icon_img("poultry-worker.png"), icon_img("fisherwoman.png")))
+cat_html(show_block(file_dat$outcome4$p2, "Women employed in agriculture", function(b) {
+  paste0(
+    sprintf('<div class="big-stat">%s <span class="unit">thousand</span></div>', txt(b$display$value)),
+    sprintf('<div class="stat-line">women in %s are employed in <strong>agriculture</strong> (%s)</div>', REPORT_COUNTRY_NAME, b$display$year),
+    if (has_val(b$display$compare_men)) sprintf('<div class="stat-line">%s</div>', b$display$compare_men) else ""
+  )
+}))
+cat_html('</div>')
+
+cat_html('<div>')
+cat_html(show_block(file_dat$outcome4$p3, "Employment in agrifood systems",
+                    \(b) share_block(b, "the <strong>agrifood system</strong>")))
+cat_html('</div>')
+
+cat_html('</div>')
+```
+
+```{r o4-human-capital, results='asis'}
+cat_html(section_header("Human capital and migration dynamics influence the skills base and labour supply supporting agrifood system activities"))
+
+cat_html('<div class="two-col">')
+
+cat_html('<div>')
+cat_html(section_subtitle("Mean years of schooling"))
+cat_html(show_block(file_dat$outcome4$p4, "Mean years of schooling", function(b) {
+  sd <- b$values$by_sex
+  labels <- c(Total = "Both sexes", Females = "Females", Males = "Male")
+  sd <- sd[sd$sex %in% names(labels), ]
+  sd <- sd[order(match(sd$sex, names(labels))), ]
+  chart <- simple_bar_chart_svg(
+    unname(labels[sd$sex]), sd$value, "var(--accent)",
+    benchmark = b$values$benchmark, benchmark_label = "12-year universal benchmark"
+  )
+  sentence <- if (has_val(b$display$benchmark_word)) {
+    sprintf('<div class="stat-line" style="margin-top:0.5rem;">Mean years of schooling (%s) is <strong>%s</strong> the 12-year universal benchmark.</div>',
+            b$display$year, b$display$benchmark_word)
+  } else ""
+  paste0(chart, sentence)
+}))
+cat_html('</div>')
+
+cat_html('<div>')
+o4_p5 <- file_dat$outcome4$p5
+if (!is_shown(o4_p5)) cat_html(section_subtitle("Crude migration rate"))
+cat_html(show_block(o4_p5, "Net migration rate", function(b) {
+  card <- kpi_from_block(
+    b,
+    lead = "For every 1,000 people,",
+    value = b$display$value,
+    unit = sprintf("more %s", b$display$flow),
+    caption = "",
+    color = "var(--accent)"
+  )
+  paste0('<div class="kpi-row" style="border-bottom:none;">', card, '</div>')
+}))
+cat_html('</div>')
+
+cat_html('</div>')
+```
+
+```{r o4-poverty, results='asis'}
+cat_html(section_header("Income distribution and poverty outcomes reveal how equitably agrifood system transformations may reach different population groups"))
+
+cat_html('<div class="two-col">')
+
+cat_html('<div>')
+cat_html(section_subtitle("Poverty ratio"))
+cat_html(show_block(file_dat$outcome4$p6, "Poverty ratio", function(b) {
+  sprintf('<div class="big-stat">%s<span class="unit">%%</span></div><div class="stat-line">live below the poverty line of %s (%s)</div>',
+          txt(b$display$value), b$display$line, b$display$year)
+}))
+cat_html('</div>')
+
+cat_html('<div>')
+o4_p7 <- file_dat$outcome4$p7
+if (!is_shown(o4_p7)) cat_html(section_subtitle("Gini index"))
+cat_html(show_block(o4_p7, "Gini index", function(b) {
+  # Thresholds: 0-30 low, 30-50 moderate, 50+ high
+  paste0(
+    sprintf('<div class="stat-line">The country has a <strong>%s level of income inequality</strong> (%s).</div>',
+            b$display$inequality_level, b$display$year),
+    '<div class="gauge-title">Gini index:</div>',
+    gauge_bar_svg(b$values$latest_value, 0, 100, marker_color = "var(--accent)"),
+    '<div class="gauge-endlabels"><span>Low<br>inequality</span><span>High<br>inequality</span></div>'
+  )
+}))
+cat_html('</div>')
+
+cat_html('<div>')
+cat_html(section_subtitle("Social protection coverage"))
+cat_html(show_block(file_dat$outcome4$p8, "Social protection coverage", function(b) {
+  sprintf(
+    '<div class="resource-icon" style="margin-bottom:0.4rem;">%s</div>
+     <div class="big-stat">%s<span class="unit">%%</span></div><div class="stat-line">of the population is covered by at least one social protection or labour programme (%s)</div>',
+    icon_img("social-protection.png"), txt(b$display$value), b$display$year
+  )
+}))
+cat_html('</div>')
+
+cat_html('</div>')
+```
+
+```{r o4-close, results='asis'}
+cat_html(outcome_close())
+```
+
+<!-- =====================================================================
+     CROSS-CUTTING AREAS AFS
+     ===================================================================== -->
+
+```{r cross-open, results='asis'}
+oc <- file_dat$outcomeC
+
+cat_html('<div class="cross-section">')
+cat_html(sprintf('<div class="cross-title">Cross-cutting areas AFS &mdash; <b>%s</b></div>', REPORT_COUNTRY_NAME))
+cat_html('<div class="cross-desc">Socio-economic indicators provide the structural context in which agrifood systems operate, shaping food demand, production patterns, livelihoods and the capacity to manage risks and shocks.</div>')
+```
+
+```{r cross-profile, results='asis'}
+# Each tile shows its latest year; the banner shows the most common one and
+# tiles with another year say so in their label.
+tiles <- list(
+  list(b = oc$s4,  part = NULL,      icon = "gdp-percapita.png",    label = "GDP per capita",       unit = "USD PPP"),
+  list(b = oc$s2,  part = NULL,      icon = "gdp-growth.png",       label = "GDP growth",           unit = "%"),
+  list(b = oc$s23, part = NULL,      icon = "food-price.png",       label = "Food price inflation", unit = "%"),
+  list(b = oc$s15, part = NULL,      icon = "population.png",       label = "Population",           unit = "million"),
+  list(b = oc$s16, part = NULL,      icon = "rural-population.png", label = "Rural population",     unit = "% of total"),
+  list(b = oc$s17, part = NULL,      icon = "young-population.svg", label = "Young population",     unit = "% of total"),
+  list(b = oc$s9,  part = "exports", icon = "exports.png",          label = "Food exports",         unit = "% of total"),
+  list(b = oc$s9,  part = "imports", icon = "imports.svg",          label = "Food imports",         unit = "% of total"),
+  list(b = oc$s10, part = NULL,      icon = "aff-value.png",        label = "AFF value added",      unit = "USD million")
+)
+
+tile_display <- function(t) {
+  if (!is_shown(t$b)) return(NULL)
+  if (is.null(t$part)) t$b$display else t$b$display[[t$part]]
+}
+tile_years <- vapply(tiles, function(t) {
+  d <- tile_display(t)
+  if (is.null(d) || !has_val(d$value)) NA_character_ else d$year
+}, character(1))
+profile_year <- if (all(is.na(tile_years))) NA else names(which.max(table(tile_years)))
+
+cat_html(banner(if (is.na(profile_year)) "Socio-economic profile" else sprintf("Socio-economic profile (%s)", profile_year), "blue"))
+
+cat_html('<div class="metric-grid">')
+for (i in seq_along(tiles)) {
+  t <- tiles[[i]]
+  d <- tile_display(t)
+  label <- t$label
+  if (!is.na(tile_years[i]) && !identical(tile_years[i], profile_year)) {
+    label <- sprintf("%s (%s)", label, tile_years[i])
+  }
+  if (is.null(d) || !has_val(d$value)) {
+    cat_html(metric_tile(icon_img(t$icon), label, NA_HTML, status_inline(t$b)))
+  } else {
+    cat_html(metric_tile(icon_img(t$icon), label, d$value, t$unit))
+  }
+}
+cat_html('</div>')
+for (b in list(oc$s4, oc$s2, oc$s23, oc$s15, oc$s16, oc$s17, oc$s9, oc$s10)) cat_html(status_badge(b))
+
+cat_html('<div class="two-col">')
+
+cat_html('<div class="cross-col">')
+cat_html(banner("Resilience", "red"))
+cat_html('<div class="cross-desc">Resilience refers to the capacity of agrifood systems and livelihoods to anticipate, absorb and recover from socio-economic and environmental shocks and stresses.</div>')
+cat_html(section_subtitle("Food price inflation"))
+cat_html(show_block(oc$p1, "Food price inflation", function(b) {
+  df1 <- b$values$time_series
+  axis_chart_svg(df1$year, list(
+    list(label = "Food price inflation (%)", values = df1$value, color = "#E47176", type = "line", axis = "left")
+  ))
+}))
+
+# p2-p5 are not computed for now: one card for all of them
+pending <- list(oc$p2, oc$p3, oc$p4, oc$p5)
+if (!any(vapply(pending, is_shown, logical(1)))) {
+  cat_html(status_card(oc$p2, "Agricultural losses, dietary sourcing flexibility, and genetic resources at risk"))
+}
+cat_html('</div>')
+
+cat_html('<div class="cross-col">')
+cat_html(banner("Means of implementation", "purple"))
+cat_html('<div class="cross-desc">Means of implementation refer to the policies, institutions, investments and governance mechanisms that enable agrifood systems to function effectively and support sustainable transformation.</div>')
+
+cat_html(section_subtitle("Agricultural public expenditure &amp; share of GDP"))
+cat_html(show_block(oc$p6, "Agricultural public expenditure", function(b) {
+  ts <- b$values$time_series
+  years6 <- sort(unique(ts$year))
+  value_of <- function(name) vapply(years6, function(y) ts$value[ts$series == name & ts$year == y][1], numeric(1))
+  series <- list(
+    list(label = "Public expenditure (% of govt.)", values = value_of("Public Expenditure"), color = "#BF98B7", type = "bar", axis = "left"),
+    list(label = "Share of GDP (%)", values = value_of("Share of GDP"), color = "#87537C", type = "line", axis = "right")
+  )
+  # Keep only years where every series that is there has a value
+  series <- Filter(function(s) any(!is.na(s$values)), series)
+  keep <- Reduce(`&`, lapply(series, function(s) !is.na(s$values)))
+  series <- lapply(series, function(s) { s$values <- s$values[keep]; s })
+  axis_chart_svg(years6[keep], series)
+}))
+
+cat_html(section_subtitle("Agriculture Orientation Index"))
+cat_html(show_block(oc$p7, "Agriculture Orientation Index", function(b) {
+  ts <- b$values$time_series
+  country <- ts[ts$area == REPORT_COUNTRY_NAME, ]
+  years7 <- sort(country$year)
+  colors <- c("#87537C", "#C9A3C0", "#9CA3AF")
+  # Country first, then World, then the sub-region (longest name last, so
+  # that the legend labels do not overlap)
+  areas <- unique(ts$area)
+  areas <- areas[order(match(areas, c(REPORT_COUNTRY_NAME, "World")), na.last = TRUE)]
+  series <- list()
+  for (i in seq_along(areas)) {
+    vals <- vapply(years7, function(y) ts$value[ts$area == areas[i] & ts$year == y][1], numeric(1))
+    # A comparison line is drawn only if it covers all the country's years
+    if (any(is.na(vals))) next
+    series[[length(series) + 1]] <- list(
+      label = areas[i], values = vals, color = colors[min(i, 3)],
+      type = "line", axis = "left", dashed = i > 1
+    )
+  }
+  axis_chart_svg(years7, series)
+}))
+cat_html('</div>')
+
+cat_html('</div>')
+
+cat_html('</div>')
+```
