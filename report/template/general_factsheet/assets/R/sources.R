@@ -117,7 +117,7 @@ src <- function(..., year = NULL) {
     text <- paste0(info$abbr, if (yl == "") "" else paste0(", ", yl))
     a <- function(url, label) sprintf('<a href="%s" target="_blank" rel="noopener">%s</a>', html_escape(url), label)
     if (nrow(l) == 1) return(a(l$url, text))
-    labels <- ifelse(is.na(l$label), paste0("[", seq_len(nrow(l)), "]"), l$label)
+    labels <- ifelse(is.na(l$label), paste0("[", seq_len(nrow(l)), "]"), tolower(l$label))
     sprintf("%s (%s)", text, paste(mapply(a, l$url, labels), collapse = ", "))
   }, character(1))
   sprintf('<div class="src">Source: %s</div>', paste(items, collapse = "; "))

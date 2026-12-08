@@ -42,11 +42,14 @@ status_message <- function(status) {
 }
 
 #' Dashed box shown instead of a block that cannot be drawn
-status_card <- function(b, title) {
+#' @param height min-height in mm: the height of the block when it has data,
+#'   so that the page keeps its layout
+status_card <- function(b, title, height = NULL) {
   status <- if (is.null(b)) "no_data" else b$status
+  style <- if (is.null(height)) "" else sprintf(' style="min-height:%smm"', height)
   sprintf(
-    '<div class="absent" data-status="%1$s"><b>%2$s</b>%3$s</div>',
-    status, title, status_message(status)
+    '<div class="absent" data-status="%1$s"%4$s><b>%2$s</b>%3$s</div>',
+    status, title, status_message(status), style
   )
 }
 
@@ -65,13 +68,14 @@ status_badge <- function(b) {
 
 #' Draw a block, or its status card
 #' @param render function(b) returning the HTML of the block
-show_block <- function(b, title, render) {
+#' @param height min-height (mm) of the status card, see status_card()
+show_block <- function(b, title, render, height = NULL) {
   html <- if (is_shown(b)) {
     tryCatch(render(b), error = function(e) {
-      status_card(list(status = "error"), title)
+      status_card(list(status = "error"), title, height)
     })
   } else {
-    status_card(b, title)
+    status_card(b, title, height)
   }
   paste0(html, status_badge(b))
 }

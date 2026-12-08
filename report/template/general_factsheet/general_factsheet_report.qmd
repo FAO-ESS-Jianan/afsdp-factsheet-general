@@ -91,6 +91,25 @@ PAGE_NOTES <- list(
   o4 = "&ldquo;1 in N&rdquo; is 100 divided by the share, rounded. Changes are point to point from the baseline year. Inequality levels of the Gini index: below 30 low, 30 to 50 moderate, above 50 high.",
   oc = "Socio-economic tiles show the latest available value; a tile with another year says so in its label. Food price inflation is the mean of the 12 monthly values; incomplete years are left out."
 )
+
+# Height (mm) of each block when it has data. A block with no data shows a
+# dashed box of the same height, so the pages keep their layout and stay full.
+# Estimated from the font sizes and chart proportions of the template.
+H <- list(
+  # Outcome 1
+  kpi = 62, ranking = 46, value_added = 14, water_eff = 30,
+  # Outcome 2
+  insecurity = 44, one_in_n = 28, people_number = 12,
+  food_supply = 45, cost = 48, compare = 15,
+  # Outcome 3
+  land = 62, donut = 42, water = 11,
+  emi_total = 17, emi_chart = 38, emi_sources = 60,
+  # Outcome 4
+  share = 32, women = 25, schooling = 35, migration = 50,
+  poverty = 20, gini = 26, protection = 18,
+  # Cross-cutting
+  food_price = 37, expenditure = 40, orientation = 39
+)
 ```
 
 <!-- =====================================================================
@@ -121,7 +140,7 @@ kpi_cell <- function(path, title, lead, unit, caption, desc, cls = "") {
       spark_svg(ts$year, ts$value),
       change
     )
-  } else status_card(b, title)
+  } else status_card(b, title, H$kpi)
   sprintf('<td class="%s" style="width:50%%"><div class="cell">%s%s%s</div></td>', cls, inner, src(path), status_badge(b))
 }
 
@@ -154,7 +173,7 @@ rank_col <- function(path, title) {
        </tr></table>',
       it$rank, ranking_icon_html(it$item), tolower(it$item), it$value, it$unit
     ), collapse = "")
-  })
+  }, height = H$ranking)
   sprintf('<td><div class="pill">%s</div>%s%s</td>', title, body, src(path))
 }
 
@@ -174,7 +193,7 @@ p4_html <- paste0(
   show_block(get_block("outcome1.p4"), "Food &amp; beverage manufacturing value added", function(b) {
     sprintf('<div class="wu"><b>%s</b> <span class="u">USD million</span><br>value added <span class="grey">(%s)</span></div>',
             txt(b$display$value), b$display$year)
-  }),
+  }, height = H$value_added),
   src("outcome1.p4")
 )
 
@@ -190,7 +209,7 @@ p5_html <- paste0(
       txt(b$display$value), b$display$year, icon_img("water-use-efficiency.png", "11mm"),
       cmp_times(b$compare$world), cmp_times(b$compare$sub_region)
     )
-  }),
+  }, height = H$water_eff),
   src("outcome1.p5")
 )
 
@@ -221,7 +240,7 @@ fi4 <- get_block("outcome2.p4")
 fi23 <- get_block("outcome2.p2_3")
 
 if (!is_shown(fi1) && !is_shown(fi4) && !is_shown(fi23)) {
-  cat_html(status_card(fi1, "Moderate or severe food insecurity"), src("outcome2.p1"))
+  cat_html(status_card(fi1, "Moderate or severe food insecurity", H$insecurity), src("outcome2.p1"))
 } else {
   # Left: "1 IN N PEOPLE" (the percentage when N would be 1)
   left <- show_block(fi1, "Moderate or severe food insecurity", function(b) {
@@ -238,7 +257,7 @@ if (!is_shown(fi1) && !is_shown(fi4) && !is_shown(fi23)) {
       if (in_n) "" else "of people ", REPORT_COUNTRY_NAME,
       if (in_n) sprintf("%s%%, %s", b$display$value, b$display$year) else b$display$year
     ))
-  })
+  }, height = H$one_in_n)
 
   # Right: number of people, then men and women
   number <- show_block(fi4, "Number of food insecure people", function(b) {
@@ -246,7 +265,7 @@ if (!is_shown(fi1) && !is_shown(fi4) && !is_shown(fi23)) {
       '<table><tr><td style="width:12mm" class="mid">%s</td><td class="mid"><span class="big" style="font-size:20pt">%s million</span> <span style="font-size:10pt;font-weight:700;color:var(--k)">people</span><div style="font-size:9pt;margin-top:.6mm">affected <span class="grey">(%s)</span></div></td></tr></table>',
       icon_img("meal.png", "9mm"), txt(b$display$value), b$display$year
     )
-  })
+  }, height = H$people_number)
 
   sex_cell <- function(sex, label, icon) {
     d <- if (is_shown(fi23)) fi23$display[[sex]] else NULL
@@ -288,7 +307,7 @@ supply <- paste0(
       '<table style="margin:1.4mm 0 .6mm"><tr><td style="font-size:8pt">%s</td><td class="r" style="font-size:8pt;font-weight:700;color:var(--k)">%s%%</td></tr></table><div class="bar"><i style="width:%s%%"></i></div>',
       df$food_group, fmt_num(df$share_pct, 1), fmt_num(df$share_pct, 1)
     ), collapse = "")
-  }),
+  }, height = H$food_supply),
   src("outcome2.p5")
 )
 
@@ -297,7 +316,7 @@ p6 <- get_block("outcome2.p6")
 p8 <- get_block("outcome2.p8")
 year_of <- function(b) if (is_shown(b)) sprintf(' <span class="grey">(%s)</span>', b$display$year) else ""
 cost <- if (!is_shown(p6) && !is_shown(p8)) {
-  paste0(status_card(p6, "Cost and affordability of a healthy diet"), src("outcome2.p6", "outcome2.p8"))
+  paste0(status_card(p6, "Cost and affordability of a healthy diet", H$cost), src("outcome2.p6", "outcome2.p8"))
 } else {
   sprintf(
     '<div class="panel">
@@ -329,7 +348,7 @@ cat_html(sec("Nutrition outcomes provide a critical lens on the performance of t
 
 compare_row <- function(path, label) {
   b <- get_block(path)
-  body <- if (!is_shown(b)) status_card(b, label) else {
+  body <- if (!is_shown(b)) status_card(b, label, H$compare) else {
     region <- b$compare$sub_region
     world <- b$compare$world
     sprintf(
@@ -439,7 +458,7 @@ land_html <- show_block(land, "Land structure and composition", function(b) {
     donut_svg(shares, land_colors[names(shares)], "Agricultural land",
               sprintf('%s <tspan font-size="8">Mha</tspan>', d$agricultural_land$value))
   } else {
-    '<div class="absent"><b>Composition of agricultural land</b>Not available.</div>'
+    status_card(list(status = "no_data"), "Composition of agricultural land", H$donut)
   }
 
   comp_row <- function(label, part, icon, icon_h, first) {
@@ -471,7 +490,7 @@ land_html <- show_block(land, "Land structure and composition", function(b) {
     src("outcome3.p1_2_3"),
     '</div>'
   )
-})
+}, height = H$land)
 cat_html(land_html, if (!is_shown(land)) src("outcome3.p1_2_3") else "")
 ```
 
@@ -486,7 +505,7 @@ water_col <- function(path, icon, title, render) {
   paste0(
     sprintf('<table><tr><td style="width:18mm" class="mid">%s</td><td class="mid"><div style="font-size:10pt">%s</div><div style="margin-top:1.5mm">%s</div></td></tr></table>',
             icon_img(icon, "13mm"), title, value),
-    show_block(b, gsub("<[^>]+>", "", title), render),
+    show_block(b, gsub("<[^>]+>", "", title), render, height = H$water),
     src(path)
   )
 }
@@ -517,7 +536,7 @@ total <- paste0(
   show_block(o3_p67, "Agrifood system emissions", function(b) {
     sprintf('<div style="margin:2.5mm 0 1.5mm"><span class="big" style="font-size:26pt">%s</span></div><div style="font-size:8pt">Mt CO<sub>2</sub>eq <span class="grey">(%s)</span></div>',
             txt(b$display$value), b$display$year)
-  }),
+  }, height = H$emi_total),
   src("outcome3.p6_7")
 )
 
@@ -529,12 +548,12 @@ chart <- show_block(o3_p67, "Emissions by component", function(b) {
   per_year <- table(ts$year[ts$item %in% stages])
   yrs <- sort(as.integer(names(per_year)[per_year == length(stages)]))
   value_of <- function(s) vapply(yrs, function(y) ts$value[ts$year == y & ts$item == s][1] / 1000, numeric(1))
-  if (length(yrs) < 2) return(status_card(list(status = "no_data"), "Emissions by component"))
+  if (length(yrs) < 2) return(status_card(list(status = "no_data"), "Emissions by component", H$emi_chart))
   paste0(
     stacked_svg(yrs, lapply(seq_along(stages), function(i) list(values = value_of(stages[i]), color = stage_colors[i]))),
     legend_html(stages, stage_colors)
   )
-})
+}, height = H$emi_chart)
 chart <- paste0(chart, src("outcome3.p6_7"))
 
 source_icons <- c("Livestock" = "livestock.png", "Agricultural land" = "agricultural-land.png", "Crops" = "crop-land.png")
@@ -553,7 +572,7 @@ on_farm <- paste0(
         chg_since(chg[i], s$since[i], up_good = FALSE), icon
       )
     }, character(1)), collapse = "")
-  }),
+  }, height = H$emi_sources),
   src("outcome3.p8")
 )
 
@@ -604,7 +623,7 @@ share_block <- function(path, title, sector_html) {
               if (in_n) sprintf("%s%%, %s", b$display$value, b$display$year) else b$display$year),
       sprintf('<div style="font-size:8pt;margin-top:1.5mm">%s</div>', chg_since(b$values$change_pct, b$years$baseline))
     )
-  })
+  }, height = H$share)
   paste0(body, src(path))
 }
 
@@ -620,7 +639,7 @@ women <- show_block(get_block("outcome4.p2"), "Women employed in agriculture", f
     sprintf('<div class="stat c" style="margin-top:1.5mm">women in %s are employed in <b>agriculture</b> <span class="grey">(%s)</span>%s</div>',
             REPORT_COUNTRY_NAME, b$display$year, men)
   )
-})
+}, height = H$women)
 
 cat_html(
   '<table class="box3"><tr>',
@@ -653,7 +672,7 @@ schooling <- paste0(
         '<div style="font-size:8.6pt;margin-top:2mm">Mean years of schooling is <b>%s</b> the <span style="color:#F0B429;font-weight:700">%s-year universal benchmark</span>.</div>',
         b$display$benchmark_word, b$values$benchmark) else ""
     )
-  }),
+  }, height = H$schooling),
   src("outcome4.p4")
 )
 
@@ -669,7 +688,7 @@ migration <- paste0(
       spark_svg(ts$year, ts$value),
       sprintf('<div class="c" style="font-size:8.6pt;margin-top:2mm">%s</div>', chg_since(b$values$change_pct, b$years$baseline))
     )
-  }),
+  }, height = H$migration),
   src("outcome4.p5")
 )
 
@@ -684,7 +703,7 @@ poverty <- paste0(
   show_block(get_block("outcome4.p6"), "Poverty ratio", function(b) {
     sprintf('<div style="margin-top:2.5mm"><span class="big" style="font-size:22pt">%s</span></div><div class="stat" style="margin-top:1.5mm">live below the poverty line of <b>%s</b> <span class="grey">(%s)</span></div>',
             pct(txt(b$display$value)), b$display$line, b$display$year)
-  }),
+  }, height = H$poverty),
   src("outcome4.p6")
 )
 
@@ -703,7 +722,7 @@ gini <- paste0(
               fmt_num(max(0, min(99, v)), 1)),
       '<table><tr><td class="grey" style="font-size:6.4pt;line-height:1.3">Low<br>inequality</td><td class="grey r" style="font-size:6.4pt;line-height:1.3">High<br>inequality</td></tr></table>'
     )
-  }),
+  }, height = H$gini),
   src("outcome4.p7")
 )
 
@@ -714,7 +733,7 @@ protection <- paste0(
   show_block(o4_p8, "Social protection coverage", function(b) {
     sprintf('<div><span class="big" style="font-size:22pt">%s</span></div><div class="stat" style="margin-top:1.5mm">covered by social protection and labour programmes <span class="grey">(%s)</span></div>',
             pct(txt(b$display$value)), b$display$year)
-  }),
+  }, height = H$protection),
   src("outcome4.p8")
 )
 
@@ -797,7 +816,7 @@ food_price <- paste0(
     ts <- b$values$time_series
     ts <- ts[order(ts$year), ]
     chart_svg(ts$year, list(list(values = ts$value, color = "#E47176", type = "line")), height = 120)
-  }),
+  }, height = H$food_price),
   src("outcomeC.p1")
 )
 
@@ -844,7 +863,7 @@ expenditure <- paste0(
       chart_svg(yrs, series),
       legend_html(vapply(series, `[[`, character(1), "label"), vapply(series, `[[`, character(1), "color"))
     )
-  }),
+  }, height = H$expenditure),
   src("outcomeC.p6")
 )
 
@@ -869,7 +888,7 @@ orientation <- paste0(
       chart_svg(yrs, series, height = 110),
       legend_html(vapply(series, `[[`, character(1), "label"), vapply(series, `[[`, character(1), "color"))
     )
-  }),
+  }, height = H$orientation),
   src("outcomeC.p7")
 )
 

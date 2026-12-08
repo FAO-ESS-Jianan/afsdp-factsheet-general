@@ -72,8 +72,8 @@ main.content,#quarto-content,#quarto-document-content{max-width:none;margin:0;pa
 .chg-bad{color:#C8392B;font-weight:900}
 
 /* ---- Missing data ---- */
-.absent{border:.3mm dashed #C9CFD3;border-radius:1.2mm;padding:2.4mm 2.6mm;margin-top:1.5mm;font-size:7.2pt;color:#8A9399;line-height:1.35;font-style:italic;text-align:center}
-.absent b{display:block;font-size:7.8pt;color:#8A9399;margin-bottom:.4mm;font-style:normal}
+.absent{border:.3mm dashed #C9CFD3;border-radius:1.2mm;padding:2.4mm 2.6mm;margin-top:1.5mm;font-size:7.2pt;color:#8A9399;line-height:1.35;font-style:italic;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.absent b{display:block;font-size:7.8pt;color:#8A9399;margin-bottom:.4mm;font-style:normal;text-align:center}
 .status-inline{font-size:6.6pt;color:#A6A6A6;font-weight:400}
 
 /* ---- Icons ---- */
