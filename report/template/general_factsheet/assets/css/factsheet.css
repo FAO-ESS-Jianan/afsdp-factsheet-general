@@ -260,6 +260,124 @@ main.content,#quarto-content,#quarto-document-content{max-width:none;margin:0;pa
 .nx-w1b b{display:inline-flex;align-items:center;gap:1.4mm}
 .nx-ii{height:6mm;width:4.6mm;object-fit:contain;flex:none}
 
+/* ---- Outcome 2 (input/template/General_Outcome2_12_14_26_ASM.html) ----
+   Classes "o2-" come from the design (final values of its style sheet).
+   Rules that change shared classes are scoped to .page.o2. */
+.page.o2 .sheet{padding-top:7mm}
+.page.o2 h1{margin-bottom:1.2mm}
+.page.o2 .intro{margin-bottom:4.5mm}
+.page.o2 .sec{padding:1.8mm 0 1.6mm 2.4mm;margin-top:7.5mm}
+.page.o2 .sec.first{margin-top:0}
+.o2-y{color:#A6A6A6;font-weight:400}
+
+/* A. Hunger and food insecurity: box with three columns */
+.o2-rb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);padding:2.2mm 0 2mm !important;margin-top:1.2mm !important}
+.o2-rb>div{padding:0 4mm;text-align:center;display:flex;flex-direction:column}
+.o2-rb>div+div{border-left:.25mm dashed #D9D9D9}
+.o2-rb>div.o2-mid{justify-content:center}
+.o2-rb .people{display:flex;justify-content:center;margin:2mm 0 1mm}
+.o2-rb .stat{font-size:9pt;margin-top:1.2mm}
+.o2-rb .stat b{color:#C2610A;font-weight:900}
+.o2-rb .nx-na{font-size:12pt}
+.o2-pp{font-size:10pt;font-weight:700;letter-spacing:.06em;margin-left:1.5mm;color:#404040}
+.o2-ok{margin:3.4mm 4mm 0;font-size:7.8pt;line-height:1.35;color:#3E8E2F;border-top:.5mm solid #3E8E2F;padding-top:2mm}
+.o2-ok b{display:block;font-weight:900;font-size:8.6pt}
+.o2-mil{margin:1.4mm 0;font-size:8.2pt;line-height:1.15;color:#404040}
+.o2-mil b{display:block;color:var(--c);font-weight:900;font-size:15pt}
+.o2-mf{display:flex;justify-content:center;gap:3.5mm;white-space:nowrap;margin-top:auto;padding-top:1.8mm;border-top:.25mm solid #D9D9D9;font-size:8.6pt}
+.o2-mf span{display:flex;align-items:center;gap:1.4mm}
+.o2-mf img{height:4mm}
+.o2-mf b{font-size:10pt}
+
+/* 2030 target line (targets from R/2-transform/targets.R) */
+.o2-tg{font-size:6.4pt;color:#8C8C8C;line-height:1.3;margin-top:1mm}
+.o2-tg-met{color:#3E8E2F}
+.o2-tg-met b{font-weight:900}
+
+/* B. Food supply and healthy diets: two halves */
+.o2-halves{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);margin-top:1.4mm}
+.o2-half{padding:0 5mm 0 0}
+.o2-half+.o2-half{border-left:.25mm solid #D9D9D9;padding:0 0 0 5mm}
+.o2-gt{font-size:9pt;font-weight:700;color:#33424D;line-height:1.15;margin-bottom:3mm}
+.o2-gt.o2-ct{text-align:center;font-weight:400;font-size:10pt}
+.o2-gt.o2-ct .o2-y{font-size:8pt}
+.o2-hero{font-size:20pt;font-weight:900;color:var(--c);line-height:1}
+.o2-hero small{display:block;margin-top:1.2mm;line-height:1.1;color:#8C8C8C;font-weight:400;font-size:7.6pt}
+.o2-hero .nx-na{font-size:10pt}
+.o2-tx{font-size:8.2pt;color:#404040;line-height:1.3;margin-top:1.6mm}
+.o2-tx b{color:#C2610A;font-weight:900}
+.o2-es{display:grid;grid-template-columns:1fr 1fr;gap:3mm;align-items:center}
+.o2-spk .nx-ksp{margin-top:0}
+.o2-spk .nx-kyr{font-size:6.4pt}
+.o2-sep{border-top:.25mm solid #EFEFEF;margin-top:2.4mm}
+.o2-half>.o2-sep{margin:2.2mm 0 2mm}
+.o2-st{font-size:8pt;font-weight:700;color:#33424D;margin:2mm 0 1.4mm}
+.o2-st small{font-weight:400;font-size:6.2pt;color:#8C8C8C;margin-left:1.5mm}
+.o2-sr.o2-one{display:block;margin-top:1mm}
+.o2-sb{display:flex;height:5mm;border-radius:.5mm;overflow:hidden}
+.o2-sb i{display:flex;align-items:center;justify-content:center;height:100%;border-right:.3mm solid #fff}
+.o2-sb em{font-style:normal;font-size:7pt;font-weight:900}
+.o2-lg{display:flex;gap:3mm;font-size:6.4pt;color:#5B6B78;margin-top:1.4mm}
+.o2-lg u{display:inline-block;width:2mm;height:2mm;border-radius:.4mm;margin-right:1mm;vertical-align:-.2mm}
+/* B3: two lines on each side (name / population, value / target), the
+   same height with or without data */
+.o2-md{display:flex;align-items:center;justify-content:space-between;gap:2mm;font-size:8pt;color:#33424D;margin-top:1.8mm;line-height:1.25}
+.o2-mn{flex:1;min-width:0}
+.o2-mn b,.o2-mn small{display:block;white-space:nowrap}
+.o2-md small{font-size:6.2pt;color:#8C8C8C;font-weight:400}
+.o2-mv{flex:none;text-align:right;white-space:nowrap}
+.o2-mv>span{display:block;line-height:1.1}
+.o2-mv .o2-mt{display:block;margin-top:.3mm}
+.o2-mv .o2-mt-met{color:#3E8E2F}
+.o2-mv .o2-mt-met b{font-weight:900}
+.o2-md em{font-style:normal;font-weight:900;font-size:11pt;color:var(--c)}
+.o2-md .o2-y{font-size:6.8pt}
+.o2-nd{font-style:italic;font-size:7pt;color:#A6A6A6}
+.o2-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:5mm;align-items:center;padding:1mm 0 .5mm}
+/* Right half: its two rows (B4, B5) share the height of the left half,
+   each centred in its part, so no white space is left at the bottom */
+.o2-cost{display:flex;flex-direction:column}
+.o2-cost>.o2-row{flex:1 1 auto}
+.o2-cost>.o2-sep{flex:none}
+
+/* Position line (rule R3) and its legend */
+.o2-strip{position:relative;height:9.6mm;margin:0 6mm}
+.o2-ln{position:absolute;left:-6mm;right:-6mm;top:6.4mm;height:1px;background:#BFC5CA}
+.o2-tick{position:absolute;top:6.4mm;width:2.5mm;height:2.5mm;margin:-1.25mm 0 0 -1.25mm;border-radius:.55mm;box-sizing:border-box}
+.o2-lb{position:absolute;top:0;transform:translateX(-50%);font-size:7.6pt;font-weight:900;line-height:1;white-space:nowrap}
+.o2-cl{display:flex;flex-wrap:nowrap;justify-content:center;gap:0 2.2mm;font-size:5.6pt;color:#5B6B78;margin-top:1mm;white-space:nowrap}
+.o2-cl u{display:inline-block;width:2mm;height:2mm;border-radius:.45mm;margin-right:1mm;vertical-align:-.25mm}
+
+/* C. The state of nutrition */
+.o2-nut{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);margin-top:1.4mm}
+.o2-nut>div:first-child{padding-right:5mm;border-right:.25mm solid #D9D9D9;display:flex;flex-direction:column;justify-content:center}
+.o2-nut>div+div{padding-left:5mm}
+.o2-nut .o2-cl{margin-top:1.4mm;font-size:6.2pt;gap:0 4mm}
+.o2-nr{display:grid;grid-template-columns:minmax(0,.66fr) minmax(0,1.34fr);gap:5mm;align-items:center;padding:.6mm 0}
+.o2-nr+.o2-nr{border-top:.25mm solid #EFEFEF;margin-top:1.2mm;padding-top:2mm}
+.o2-nr .o2-hero{font-size:18pt}
+.o2-nr .o2-tx{font-size:8pt}
+.o2-rgs{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm;margin-top:1mm}
+.o2-rg{text-align:center}
+.o2-rg svg{width:19mm;height:19mm;display:block;margin:0 auto}
+.o2-rg b{display:block;font-size:7.6pt;letter-spacing:.06em;color:#404040;font-weight:400;margin-top:1mm}
+.o2-rg small{display:block;font-size:6pt;color:#8C8C8C;line-height:1.25;margin-top:.5mm}
+
+/* D. Safe water and food waste */
+.o2-foot2{display:grid;grid-template-columns:1fr 1fr;margin-top:1mm;text-align:center}
+.o2-foot2>div{padding:0 3mm}
+.o2-foot2>div+div{border-left:.25mm solid #D9D9D9}
+.o2-fd{display:flex;align-items:center;justify-content:center;gap:2.4mm;margin-bottom:1mm}
+.o2-fd img{height:8.4mm}
+.o2-fd img.o2-fi{width:8mm;height:8mm}
+.o2-fd b{font-size:20pt;font-weight:900;color:var(--c);line-height:1;white-space:nowrap}
+.o2-fd b small{font-size:10pt}
+.o2-fd .nx-na{font-size:10pt}
+.o2-foot2 span{font-size:8pt;color:#404040;line-height:1.3}
+.o2-foot2 em{font-style:normal;font-weight:900;color:#C2610A}
+.o2-foot2 i{font-style:normal}
+.o2-foot2>div>small{display:inline;margin-left:1.5mm;font-size:6.6pt;color:#8C8C8C}
+
 /* ---- Status badges (params$show_status) ---- */
 .status-badge{display:inline-block;margin:1mm 1mm 0 0;padding:.4mm 1.4mm;border-radius:.8mm;font-size:6pt;font-family:monospace;background:#EEF2F5;color:#5B6B78}
 .status-badge--ok{background:#E6F4EA;color:#2E7D32}

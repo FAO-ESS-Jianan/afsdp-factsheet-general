@@ -52,8 +52,18 @@ run_step("Step 3. Transform", "R/2-Transform-country.R")
 # ---- Step 4. Render ---------------------------------------------------------
 # One HTML factsheet per country -> output/general_factsheet_report/<iso3c>.html
 # Set `countries` at the top of the script to render only some countries.
+# Two versions, same result: choose one with `render_parallel`.
+#   R/3-Render-report-parallel.R  several countries at a time (n_workers)
+#   R/3-Render-report.R           one country after the other (simpler to debug)
 
-run_step("Step 4. Render", "R/3-Render-report.R")
+# render_parallel <- TRUE
+render_parallel <- FALSE
+
+if (render_parallel) {
+  run_step("Step 4. Render (parallel)", "R/3-Render-report-parallel.R")
+} else {
+  run_step("Step 4. Render", "R/3-Render-report.R")
+}
 
 
 message("\nAll steps done in ", format(round(Sys.time() - t0, 1)))

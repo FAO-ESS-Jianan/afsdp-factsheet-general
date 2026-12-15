@@ -250,12 +250,12 @@ stacked_svg <- function(years, series, width = 320, height = 140) {
           width, height, grid, paste(layers, collapse = ""), xlab)
 }
 
-#' Vertical bars with a benchmark line (mean years of schooling)
-bar_benchmark_svg <- function(labels, values, benchmark, color = "#404040", bench_color = "#F0B429") {
+#' Vertical bars with a target line (mean years of schooling)
+bar_target_svg <- function(labels, values, target, color = "#404040", target_color = "#F0B429") {
   n <- length(values)
   width <- 230; height <- 70; left <- 26; right <- 226; top <- 11.5; bottom <- 54
-  y_max <- max(c(values, benchmark), na.rm = TRUE)
-  ticks <- c(0, benchmark / 2, benchmark)
+  y_max <- max(c(values, target), na.rm = TRUE)
+  ticks <- c(0, target / 2, target)
   y_at <- function(v) bottom - v / y_max * (bottom - top)
   slot <- (right - left) / n
   bw <- slot * 0.5
@@ -264,7 +264,7 @@ bar_benchmark_svg <- function(labels, values, benchmark, color = "#404040", benc
     '<div class="chart"><svg viewBox="0 0 %d %d" width="100%%" xmlns="http://www.w3.org/2000/svg">%s<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="%s" stroke-width="2"/>%s</svg></div>',
     width, height,
     paste(sprintf('<text x="22" y="%.1f" font-size="7.5" text-anchor="end" fill="#8A9399">%s</text>', y_at(ticks) + 3, fmt_num(ticks, 1)), collapse = ""),
-    left, y_at(benchmark), right, y_at(benchmark), bench_color,
+    left, y_at(target), right, y_at(target), target_color,
     paste(sprintf(
       '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/><text x="%.1f" y="%.1f" font-size="7.5" text-anchor="middle" fill="#404040" font-weight="700">%s</text><text x="%.1f" y="65" font-size="7" text-anchor="middle" fill="#5B6B78">%s</text>',
       cx - bw / 2, y_at(values), bw, bottom - y_at(values), color,
@@ -340,7 +340,8 @@ chip_html <- function(change, trend) {
 }
 
 #' KPI line: drop lines, line and open dots, then the first and last year
-kpi_spark_svg <- function(years, values, color = O1_COLOR) {
+#' @param first_label text written in small grey above the first point (or NULL)
+kpi_spark_svg <- function(years, values, color = O1_COLOR, first_label = NULL) {
   ok <- !is.na(values)
   years <- years[ok]; values <- values[ok]
   n <- length(values)
@@ -348,12 +349,14 @@ kpi_spark_svg <- function(years, values, color = O1_COLOR) {
   x <- 8 + (years - min(years)) / max(1, diff(range(years))) * 184
   rng <- diff(range(values))
   y <- if (rng == 0) rep(30, n) else 50 - (values - min(values)) / rng * 40
+  label <- if (is.null(first_label)) "" else
+    sprintf('<text x="%.1f" y="%.1f" font-size="9" fill="#8C8C8C">%s</text>', x[1] + 5, max(8, y[1] - 5), first_label)
   sprintf(
-    '<div class="nx-ksp"><svg viewBox="0 0 200 64" width="100%%" xmlns="http://www.w3.org/2000/svg">%s<polyline points="%s" fill="none" stroke="%s" stroke-width="2.4" stroke-linejoin="round"/>%s</svg></div><div class="nx-kyr"><span>%s</span><span>%s</span></div>',
+    '<div class="nx-ksp"><svg viewBox="0 0 200 64" width="100%%" xmlns="http://www.w3.org/2000/svg">%s<polyline points="%s" fill="none" stroke="%s" stroke-width="2.4" stroke-linejoin="round"/>%s%s</svg></div><div class="nx-kyr"><span>%s</span><span>%s</span></div>',
     paste(sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="62" stroke="#BFC5C9" stroke-width="1" stroke-dasharray="2,2"/>', x, y, x), collapse = ""),
     paste(sprintf("%.1f,%.1f", x, y), collapse = " "), color,
     paste(sprintf('<circle cx="%.1f" cy="%.1f" r="2.6" fill="#fff" stroke="%s" stroke-width="1.6"/>', x, y, color), collapse = ""),
-    min(years), max(years)
+    label, min(years), max(years)
   )
 }
 
@@ -451,4 +454,80 @@ pest_bars_svg <- function(years, values, first_label, last_label,
                  cx[unique(c(1, n))], years[unique(c(1, n))])
   sprintf('<svg class="nx-ch" viewBox="0 0 178 116" xmlns="http://www.w3.org/2000/svg">%s%s<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#D9DEE2" stroke-width="1"/>%s</svg>',
           bars, labels, left, base, right, base, paste(yrs, collapse = ""))
+}
+
+
+# ---- Outcome 2 (input/template/General_Outcome2_12_14_26_ASM.html) -----------
+# Builders for the "o2-" components of the Outcome 2 page.
+
+O2_COLOR <- "#F28E2B"
+
+# Rule R3: colours of the position line (marker, label)
+O2_LINE_COLORS <- list(
+  country = c(marker = O2_COLOR,  label = "#1F2F3A"),
+  region  = c(marker = "#C2478F", label = "#C2478F"),
+  world   = c(marker = "#6B7780", label = "#6B7780")
+)
+
+#' Position line (rule R3): square markers at their true position, labels
+#' moved apart (positions computed in R/2-transform/utils.R, position_line())
+#' @param line values$line of a block (tibble key, text, pos, label_pos) or NULL
+position_line_html <- function(line) {
+  if (is.null(line) || nrow(line) < 2) return("")
+  marks <- vapply(seq_len(nrow(line)), function(i) {
+    col <- O2_LINE_COLORS[[line$key[i]]]
+    sprintf('<i class="o2-tick" style="left:%.1f%%;background:%s"></i><b class="o2-lb" style="left:%.1f%%;color:%s">%s</b>',
+            line$pos[i], col[["marker"]], line$label_pos[i], col[["label"]], line$text[i])
+  }, character(1))
+  sprintf('<div class="o2-strip"><div class="o2-ln"></div>%s</div>', paste(marks, collapse = ""))
+}
+
+#' Legend of the position lines: country, region, World
+#' @param labels named character: country, region, world (NA ones are left out)
+position_legend_html <- function(labels) {
+  labels <- labels[!is.na(labels)]
+  if (length(labels) == 0) return("")
+  sprintf('<div class="o2-cl">%s</div>', paste(sprintf(
+    '<span><u style="background:%s"></u>%s</span>',
+    vapply(names(labels), function(k) O2_LINE_COLORS[[k]][["marker"]], character(1)), labels
+  ), collapse = ""))
+}
+
+#' Ring of a child indicator (C3, rule R4)
+#' @param value     percent (NA: grey ring with "n/a")
+#' @param target_met TRUE: green arc and "Target met" in the centre
+o2_ring_svg <- function(value, text, target_met = FALSE) {
+  circ <- 2 * pi * 17
+  base <- '<circle cx="24" cy="24" r="17" fill="none" stroke="#E6E6E6" stroke-width="5"/>'
+  if (!has_val(value)) {
+    return(sprintf('<svg viewBox="0 0 48 48">%s<text x="24" y="27" text-anchor="middle" font-size="8" font-weight="700" fill="#A6A6A6">n/a</text></svg>', base))
+  }
+  color <- if (isTRUE(target_met)) "#3E8E2F" else O2_COLOR
+  centre <- if (isTRUE(target_met)) {
+    sprintf('<text x="24" y="23" text-anchor="middle" font-size="6.2" font-weight="900" fill="%1$s">Target</text><text x="24" y="30" text-anchor="middle" font-size="6.2" font-weight="900" fill="%1$s">met</text>', color)
+  } else {
+    sprintf('<text x="24" y="27" text-anchor="middle" font-size="8.4" font-weight="900" fill="%s">%s%%</text>', color, text)
+  }
+  sprintf('<svg viewBox="0 0 48 48">%s<circle cx="24" cy="24" r="17" fill="none" stroke="%s" stroke-width="5" stroke-dasharray="%.2f %.2f" transform="rotate(-90 24 24)"/>%s</svg>',
+          base, color, max(0, min(100, value)) / 100 * circ, circ, centre)
+}
+
+#' Men and women percentages with their icons (A2, A3); "" if both missing
+sex_row_html <- function(men, women) {
+  if (!has_val(men) && !has_val(women)) return("")
+  part <- function(icon, label, v) sprintf('<span>%s%s <b>%s</b></span>',
+                                            icon_img(icon, "4mm"), label, if (has_val(v)) paste0(v, "%") else "n/a")
+  sprintf('<div class="o2-mf">%s%s</div>', part("men.png", "Men", men), part("women.png", "Women", women))
+}
+
+#' 2030 target line under an element (targets from R/2-transform/targets.R):
+#' grey text, with "Target met" in green when the latest value meets it
+#' @param b block with display$target and display$target_met; "" if none
+target_line_html <- function(b) {
+  if (!is_shown(b) || !has_val(b$display$target)) return("")
+  if (isTRUE(b$display$target_met)) {
+    sprintf('<div class="o2-tg o2-tg-met"><b>Target met</b> &middot; %s</div>', b$display$target)
+  } else {
+    sprintf('<div class="o2-tg">%s</div>', b$display$target)
+  }
 }

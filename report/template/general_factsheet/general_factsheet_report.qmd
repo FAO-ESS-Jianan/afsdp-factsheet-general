@@ -5,7 +5,9 @@
 #
 # Layout  A4 pages of input/SCOPE_AFS_Factsheet_Chile _v2_publication_09_09_26 5.html;
 #         Outcome 1 from input/template/General_Outcome1_ASM_14_24_26.html
-#         (spec: input/template/2_Outcome1_target_design_and_spec.pdf)
+#         (spec: input/template/2_Outcome1_target_design_and_spec.pdf),
+#         Outcome 2 from input/template/General_Outcome2_12_14_26_ASM.html
+#         (spec: input/template/2_Outcome2_target_design_and_spec.pdf)
 # Data    data/2_processed/db-general_factsheet-countries.rds
 #         (made by R/2-Transform-country.R)
 # Sources input/factsheet_sources.csv (by afs_source_code): short name under
@@ -15,7 +17,9 @@
 # Icons   assets/icons/ (taken from the HTML templates). Outcome 1: o1-crops,
 #         o1-livestock and water-drop (SCOPE set); capture, aquaculture,
 #         roundwood and planted-forest are Phosphor icons (MIT) used as
-#         placeholders. assets/icons/livelihoods/ is kept for Outcome 4.
+#         placeholders. Outcome 2: men, women, water-drop-o2 (SCOPE set) and
+#         food-waste (Phosphor placeholder). assets/icons/livelihoods/ is
+#         kept for Outcome 4.
 #
 # Render one country (from the project folder):
 #   quarto render report/template/general_factsheet/general_factsheet_report.qmd -P iso3c:CHL
@@ -92,10 +96,9 @@ pct <- function(x) if (identical(x, NA_HTML)) x else paste0(x, "%")
 BASELINE_YEAR <- 2015
 STABLE_BAND <- 2
 
-# Notes printed in the footer of each page (Outcome 1 has none on the page:
-# its notes are in the annex, see ANNEX_NOTES)
+# Notes printed in the footer of each page (Outcomes 1 and 2 have none on the
+# page: their notes are in the annex, see ANNEX_NOTES)
 PAGE_NOTES <- list(
-  o2 = "&ldquo;1 in N&rdquo; is 100 divided by the prevalence, rounded. Changes since the baseline year are point to point. The food groups shown are not exhaustive. When it is not published, the number of people unable to afford a healthy diet is estimated as prevalence &times; population.",
   o3 = "The donut shows the composition of agricultural land; forest is given as a share of land area. Land changes are point to point. Livestock and agricultural-land emissions overlap and are not additive.",
   o4 = "&ldquo;1 in N&rdquo; is 100 divided by the share, rounded. Changes are point to point from the baseline year. Inequality levels of the Gini index: below 30 low, 30 to 50 moderate, above 50 high.",
   oc = "Socio-economic tiles show the latest available value; a tile with another year says so in its label. Food price inflation is the mean of the 12 monthly values; incomplete years are left out."
@@ -107,9 +110,6 @@ PAGE_NOTES <- list(
 H <- list(
   # Outcome 1: KPI line, sector panel, input charts
   o1_spark = 21, o1_sector = 52, o1_input = 40,
-  # Outcome 2
-  insecurity = 44, one_in_n = 28, people_number = 12,
-  food_supply = 45, cost = 48, compare = 15,
   # Outcome 3
   land = 62, donut = 42, water = 11,
   emi_total = 17, emi_chart = 38, emi_sources = 60,
@@ -334,195 +334,266 @@ cat_html(page_close(side = "L", footer = FALSE))
 
 <!-- =====================================================================
      PAGE 2 — OUTCOME 2 · Food, nutrition and health
+     Design: input/template/General_Outcome2_12_14_26_ASM.html
+     Spec:   input/template/2_Outcome2_target_design_and_spec.pdf
+     No sources, notes or change chips on this page (rules R7, G9): the
+     sources and notes are in the annex.
      ===================================================================== -->
 
 ```{r o2-open, results='asis'}
 cat_html(page_open(
   "#F28E2B", "Food, nutrition and health",
   "This outcome refers to the ability of agrifood systems to ensure that all people have regular access to sufficient, safe and nutritious foods that support healthy diets and active lives.",
-  band = "OUTCOME 2. FOOD, NUTRITION AND HEALTH", side = "R"
+  band = "OUTCOME 2. FOOD, NUTRITION AND HEALTH", side = "R", class = "o2"
 ))
 ```
 
-```{r o2-insecurity, results='asis'}
-cat_html(sec("Food insecurity highlights persistent challenges in the functioning of agrifood systems", first = TRUE))
+```{r o2-hunger, results='asis'}
+# A. Hunger and food insecurity (A1, A2, A3)
+cat_html(sec('<b class="nx-lab">Hunger and food insecurity.</b> How many people do not have regular access to enough food', first = TRUE))
 
-fi1 <- get_block("outcome2.p1")
-fi4 <- get_block("outcome2.p4")
-fi23 <- get_block("outcome2.p2_3")
+o2_year <- function(y) if (has_val(y)) sprintf(' <span class="o2-y">(%s)</span>', y) else ""
+o2_big <- function(x) sprintf('<div><span class="big" style="font-size:26pt">%s</span></div>', x)
 
-if (!is_shown(fi1) && !is_shown(fi4) && !is_shown(fi23)) {
-  cat_html(status_card(fi1, "Moderate or severe food insecurity", H$insecurity), src("outcome2.p1"))
+# A1: undernourishment (rule R2)
+a1 <- get_block("outcome2.a1")
+a1_html <- if (!is_shown(a1)) {
+  paste0(o2_big(na_value()), sprintf('<div class="stat">of the population in %s is <b>undernourished</b></div>', REPORT_COUNTRY_NAME))
 } else {
-  # Left: "1 IN N PEOPLE" (the percentage when N would be 1)
-  left <- show_block(fi1, "Moderate or severe food insecurity", function(b) {
-    n <- b$values$one_in_n
-    in_n <- has_val(n) && n > 1
-    head <- if (in_n) {
-      sprintf('<div><span class="big" style="font-size:28pt">1 <span style="font-size:12pt">IN</span> %s</span> <span style="font-size:11pt;font-weight:700;letter-spacing:.06em;margin-left:2mm">PEOPLE</span></div><div class="people">%s</div>',
-              b$display$one_in_n, people_icons(n))
-    } else {
-      sprintf('<div><span class="big" style="font-size:28pt">%s%%</span></div>', txt(b$display$value))
-    }
-    paste0(head, sprintf(
-      '<div class="stat">%sin %s experience <b>moderate or severe</b> food insecurity (%s)</div>',
-      if (in_n) "" else "of people ", REPORT_COUNTRY_NAME,
-      if (in_n) sprintf("%s%%, %s", b$display$value, b$display$year) else b$display$year
-    ))
-  }, height = H$one_in_n)
-
-  # Right: number of people, then men and women
-  number <- show_block(fi4, "Number of food insecure people", function(b) {
-    sprintf(
-      '<table><tr><td style="width:12mm" class="mid">%s</td><td class="mid"><span class="big" style="font-size:20pt">%s million</span> <span style="font-size:10pt;font-weight:700;color:var(--k)">people</span><div style="font-size:9pt;margin-top:.6mm">affected <span class="grey">(%s)</span></div></td></tr></table>',
-      icon_img("meal.png", "9mm"), txt(b$display$value), b$display$year
-    )
-  }, height = H$people_number)
-
-  sex_cell <- function(sex, label, icon) {
-    d <- if (is_shown(fi23)) fi23$display[[sex]] else NULL
-    v <- if (is_shown(fi23)) fi23$values[[sex]] else NULL
-    value <- if (is.null(d)) NA_HTML else pct(txt(d$value))
-    change <- if (is.null(v)) "" else chg_since(v$change_pct, d$since, up_good = FALSE)
-    sprintf(
-      '<table><tr><td style="width:7mm" class="mid">%s</td><td class="mid"><div style="font-size:9pt">%s <b>%s</b></div><div style="font-size:7.6pt">%s</div></td></tr></table>',
-      icon_img(icon, "5mm"), label, value, change
-    )
-  }
-
-  cat_html(
-    '<div class="rbox"><table><tr>',
-    '<td style="width:44%;border-right:.25mm dashed #D9D9D9;padding-right:4mm" class="mid">', left, src("outcome2.p1"), '</td>',
-    '<td style="padding-left:4mm" class="mid">', number, src("outcome2.p4"),
-    '<table style="border-top:.25mm solid #D9D9D9;margin-top:2mm"><tr>',
-    '<td style="width:50%;padding:2.5mm 2mm 0 0" class="vr">', sex_cell("male", "Male", "male.png"), '</td>',
-    '<td style="width:50%;padding:2.5mm 0 0 3mm">', sex_cell("female", "Female", "female.png"), '</td>',
-    '</tr></table>', src("outcome2.p2_3"), status_badge(fi23),
-    '</td></tr></table></div>'
+  d <- a1$display
+  below <- isTRUE(a1$values$below_threshold)
+  paste0(
+    o2_big(paste0(html_escape(d$value), "%")),
+    sprintf('<div class="stat">of the population in %s is <b>undernourished</b>%s</div>', REPORT_COUNTRY_NAME, o2_year(d$year)),
+    target_line_html(a1),
+    if (below && has_val(d$since)) {
+      sprintf('<div class="o2-ok"><b>Below 2.5%% since %s</b>the lowest level reported</div>', d$since)
+    } else if (has_val(d$number)) {
+      sprintf('<div class="o2-mil"><b>%s million</b>people affected</div>', d$number)
+    } else ""
   )
 }
-```
 
-```{r o2-availability, results='asis'}
-cat_html(sec("Food availability does not necessarily translate into economic access to a healthy diet"))
-
-# Left: food supply composition
-# Expected when available: values$top_food_groups with food_group, share_pct
-p5 <- get_block("outcome2.p5")
-supply <- paste0(
-  '<div class="h2">Food supply composition</div>',
-  sprintf('<div class="sub">%% of total dietary energy supply%s</div>',
-          if (is_shown(p5) && has_val(p5$years$latest)) paste0(", ", p5$years$latest) else ""),
-  show_block(p5, "Food supply composition", function(b) {
-    df <- b$values$top_food_groups
-    paste(sprintf(
-      '<table style="margin:1.4mm 0 .6mm"><tr><td style="font-size:8pt">%s</td><td class="r" style="font-size:8pt;font-weight:700;color:var(--k)">%s%%</td></tr></table><div class="bar"><i style="width:%s%%"></i></div>',
-      df$food_group, fmt_num(df$share_pct, 1), fmt_num(df$share_pct, 1)
-    ), collapse = "")
-  }, height = H$food_supply),
-  src("outcome2.p5")
-)
-
-# Right: cost and affordability of a healthy diet
-p6 <- get_block("outcome2.p6")
-p8 <- get_block("outcome2.p8")
-year_of <- function(b) if (is_shown(b)) sprintf(' <span class="grey">(%s)</span>', b$display$year) else ""
-cost <- if (!is_shown(p6) && !is_shown(p8)) {
-  paste0(status_card(p6, "Cost and affordability of a healthy diet", H$cost), src("outcome2.p6", "outcome2.p8"))
+# A2: moderate or severe food insecurity, "1 in N" (rule R1)
+a2 <- get_block("outcome2.a2")
+a2_html <- if (!is_shown(a2)) {
+  paste0(o2_big(na_value()), sprintf('<div class="stat">in %s experience <b>moderate or severe food insecurity</b></div>', REPORT_COUNTRY_NAME))
 } else {
-  sprintf(
-    '<div class="panel">
-       <div><span class="big" style="font-size:18pt">%s</span> <span style="color:var(--k);font-weight:700;font-size:10pt">USD PPP</span></div>
-       <div style="font-size:8.4pt;margin-top:.8mm">per person per day%s</div>
-       <div class="split"><span class="big" style="font-size:15pt">%s</span><div style="font-size:8.4pt;margin-top:.6mm">of the population cannot afford a healthy diet%s</div></div>
-       <div class="split" style="font-size:8.6pt"><table><tr><td style="width:9mm" class="mid">%s</td><td class="mid"><b>%s million</b> people cannot afford a healthy diet%s</td></tr></table></div>
-       %s%s%s
-     </div>',
-    if (is_shown(p6)) txt(p6$display$value) else NA_HTML, year_of(p6),
-    if (is_shown(p8)) pct(txt(p8$display$prevalence)) else NA_HTML, year_of(p8),
-    icon_img("people-group.png", "6mm"),
-    if (is_shown(p8)) txt(p8$display$number) else NA_HTML, year_of(p8),
-    src("outcome2.p6", "outcome2.p8"), status_badge(p6), status_badge(p8)
+  d <- a2$display
+  in_n <- has_val(d$one_in_n)
+  paste0(
+    if (in_n) {
+      sprintf('<div><span class="big" style="font-size:26pt">1 <span style="font-size:11pt">IN</span> %s</span> <span class="o2-pp">PEOPLE</span></div>%s',
+              d$one_in_n, if (isTRUE(d$icons)) sprintf('<div class="people">%s</div>', people_icons(a2$values$one_in_n)) else "")
+    } else o2_big(paste0(txt(d$value), "%")),
+    sprintf('<div class="stat">%sin %s experience <b>moderate or severe food insecurity</b>%s</div>',
+            if (in_n) "" else "of the population ", REPORT_COUNTRY_NAME,
+            if (in_n) sprintf(' <span class="o2-y">(%s%%, %s)</span>', d$value, d$year) else o2_year(d$year)),
+    target_line_html(a2),
+    if (has_val(d$number)) sprintf('<div class="o2-mil"><b>%s million</b>people affected</div>', d$number) else "",
+    sex_row_html(d$men, d$women)
   )
 }
-cost <- paste0('<div class="h2">Cost and affordability</div><div class="sub">healthy diet</div>', cost)
+
+# A3: severe food insecurity
+a3 <- get_block("outcome2.a3")
+a3_html <- if (!is_shown(a3)) {
+  paste0(o2_big(na_value()), sprintf('<div class="stat">of the population in %s experiences <b>severe food insecurity</b></div>', REPORT_COUNTRY_NAME))
+} else {
+  d <- a3$display
+  paste0(
+    o2_big(paste0(txt(d$value), "%")),
+    sprintf('<div class="stat">of the population in %s experiences <b>severe food insecurity</b>%s</div>', REPORT_COUNTRY_NAME, o2_year(d$year)),
+    target_line_html(a3),
+    if (has_val(d$number)) sprintf('<div class="o2-mil"><b>%s million</b>people affected</div>', d$number) else "",
+    sex_row_html(d$men, d$women)
+  )
+}
 
 cat_html(
-  '<table><tr>',
-  '<td style="width:50%;padding-right:4mm" class="vr">', supply, '</td>',
-  '<td style="padding-left:4mm">', cost, '</td>',
-  '</tr></table>'
+  '<div class="rbox o2-rb">',
+  '<div class="o2-mid">', a1_html, status_badge(a1), '</div>',
+  '<div>', a2_html, status_badge(a2), '</div>',
+  '<div>', a3_html, status_badge(a3), '</div>',
+  '</div>'
+)
+```
+
+```{r o2-diets, results='asis'}
+# B. Food supply and healthy diets (B1 to B5)
+cat_html(sec('<b class="nx-lab">Food supply and healthy diets.</b> What is available to eat, what a healthy diet costs and who can afford it'))
+
+o2_hero <- function(b, unit, digits_suffix = "") {
+  if (!is_shown(b)) return(sprintf('<div class="o2-hero">%s</div>', na_value()))
+  sprintf('<div class="o2-hero">%s%s <small>%s</small></div>', txt(b$display$value), digits_suffix, unit)
+}
+
+# B1: dietary energy supply, trend line from 2015
+b1 <- get_block("outcome2.b1")
+b1_html <- sprintf(
+  '<div class="o2-es"><div>%s<div class="o2-tx"><b>Dietary energy supply</b>%s</div></div><div class="o2-spk">%s</div></div>%s',
+  o2_hero(b1, "kcal/capita/day"), if (is_shown(b1)) o2_year(b1$display$year) else "",
+  if (is_shown(b1)) kpi_spark_svg(b1$values$time_series$year, b1$values$time_series$value, O2_COLOR) else "",
+  status_badge(b1)
+)
+
+# B2: sources of dietary energy (hidden when a series is missing)
+b2 <- get_block("outcome2.b2")
+b2_colors <- c(carbohydrates = "#F28E2B", fat = "#B4580A", protein = "#FBD9B5", other = "#D9DEE2")
+b2_text   <- c(carbohydrates = "#fff", fat = "#fff", protein = "#404040", other = "#404040")
+b2_html <- if (!is_shown(b2)) "" else {
+  p <- b2$display$parts
+  segs <- vapply(seq_len(nrow(p)), function(i) {
+    k <- p$key[i]
+    sprintf('<i style="width:%.2f%%;background:%s">%s</i>', p$share_pct[i], b2_colors[[k]],
+            if (p$share_pct[i] > 8) sprintf('<em style="color:%s">%s</em>', b2_text[[k]], p$text[i]) else "")
+  }, character(1))
+  paste0(
+    '<div class="o2-sep"></div>',
+    sprintf('<div class="o2-st">Sources of dietary energy<small>%% of energy supply, %s</small></div>', b2$display$year),
+    sprintf('<div class="o2-sr o2-one"><div class="o2-sb o2-big">%s</div></div>', paste(segs, collapse = "")),
+    sprintf('<div class="o2-lg">%s</div>', paste(sprintf('<span><u style="background:%s"></u>%s</span>', b2_colors[p$key], p$label), collapse = ""))
+  )
+}
+b2_html <- paste0(b2_html, status_badge(b2))
+
+# B3: minimum dietary diversity of women
+b3 <- get_block("outcome2.b3")
+# Two lines on each side, with or without data, so the row keeps its height:
+# name / population on the left; value and year / 2030 target on the right
+b3_value <- if (is_shown(b3)) {
+  tg <- b3$display$target
+  met <- isTRUE(b3$display$target_met)
+  sprintf('<span class="o2-mv"><span><em>%s%%</em>%s</span><small class="o2-mt%s">%s</small></span>',
+          txt(b3$display$value), o2_year(b3$display$year), if (met) " o2-mt-met" else "",
+          if (!has_val(tg)) "&nbsp;" else if (met) paste0("<b>Target met</b> &middot; ", tg) else tg)
+} else {
+  '<span class="o2-mv"><span><i class="o2-nd">No data available</i></span><small class="o2-mt">&nbsp;</small></span>'
+}
+b3_html <- sprintf(
+  '<div class="o2-sep"></div><div class="o2-md"><span class="o2-mn"><b>Minimum dietary diversity</b><small>women aged 15 to 49 years</small></span>%s</div>%s',
+  b3_value, status_badge(b3)
+)
+
+# B4: cost of a healthy diet, position line (rule R3) when region or World exist
+b4 <- get_block("outcome2.b4")
+b4_line <- if (is_shown(b4)) b4$values$line else NULL
+b4_legend <- if (is.null(b4_line)) "" else
+  position_legend_html(setNames(b4_line$label, b4_line$key))
+b4_html <- sprintf(
+  '<div class="o2-row"><div>%s<div class="o2-tx"><b>Cost of a healthy diet</b>%s</div></div><div>%s%s</div></div>%s',
+  o2_hero(b4, "PPP dollars/person/day"), if (is_shown(b4)) o2_year(b4$display$year) else "",
+  position_line_html(b4_line), b4_legend, status_badge(b4)
+)
+
+# B5: population that cannot afford a healthy diet, trend line
+b5 <- get_block("outcome2.b5")
+b5_html <- if (!is_shown(b5)) {
+  sprintf('<div class="o2-row"><div><div class="o2-hero">%s</div><div class="o2-tx">of the population <b>cannot afford a healthy diet</b></div></div><div></div></div>', na_value())
+} else {
+  ts <- b5$values$time_series
+  sprintf(
+    '<div class="o2-row"><div><div class="o2-hero">%s<small style="display:inline;color:var(--c) !important;font-size:12pt !important;font-weight:900 !important">%%</small></div><div class="o2-tx">of the population <b>cannot afford a healthy diet</b>%s</div></div><div class="o2-spk">%s</div></div>',
+    txt(b5$display$value), o2_year(b5$display$year),
+    kpi_spark_svg(ts$year, ts$value, O2_COLOR, first_label = paste0(fmt_num(ts$value[1], 1), "%"))
+  )
+}
+b5_html <- paste0(b5_html, status_badge(b5))
+
+cat_html(
+  '<div class="o2-halves">',
+  '<div class="o2-half"><div class="o2-gt">Food supply and diet quality</div>', b1_html, b2_html, b3_html, '</div>',
+  '<div class="o2-half o2-cost"><div class="o2-gt">Cost and affordability of a healthy diet</div>', b4_html, '<div class="o2-sep"></div>', b5_html, '</div>',
+  '</div>'
 )
 ```
 
 ```{r o2-nutrition, results='asis'}
-cat_html(sec("Nutrition outcomes provide a critical lens on the performance of the agrifood system and its impact on population health"))
+# C. The state of nutrition (C1, C2, C3)
+cat_html(sec('<b class="nx-lab">The state of nutrition.</b> Malnutrition in its different forms among children, women and adults'))
 
-compare_row <- function(path, label) {
+nut_row <- function(path, name) {
   b <- get_block(path)
-  body <- if (!is_shown(b)) status_card(b, label, H$compare) else {
-    region <- b$compare$sub_region
-    world <- b$compare$world
-    sprintf(
-      '<table><tr>
-         <td><div style="font-size:9pt">%s <span class="grey">(%s)</span></div>
-             <div style="margin-top:1.5mm"><span class="big" style="font-size:16pt">%s</span></div>
-             <div class="grey" style="font-size:6.8pt;margin-top:.6mm">%s</div></td>
-         <td style="width:30mm;font-size:7.6pt" class="r mid">
-             <div>%s <b style="color:var(--k)">%s</b></div>
-             <div style="margin-top:2mm">World <b style="color:var(--k)">%s</b></div></td>
-       </tr></table>',
-      label, b$display$year, pct(txt(b$display$value)), REPORT_COUNTRY_NAME,
-      cmp_area(region), pct(cmp_value(region)), pct(cmp_value(world))
-    )
-  }
-  paste0(body, src(path), status_badge(b))
+  line <- if (is_shown(b)) b$values$line else NULL
+  sprintf(
+    '<div class="o2-nr"><div><div class="o2-hero">%s</div><div class="o2-tx"><b>%s</b>%s</div></div><div>%s</div></div>%s',
+    if (is_shown(b)) paste0(txt(b$display$value), "%") else na_value(), name,
+    if (is_shown(b)) o2_year(b$display$year) else "", position_line_html(line), status_badge(b)
+  )
 }
 
-child_ring <- function(path, label) {
-  b <- get_block(path)
-  ring <- if (!is_shown(b)) {
-    ring_svg(NA, "n/a", text_color = "#B3B3B3")
-  } else if (!has_number(b)) {
-    ring_svg(NA, txt(b$display$value))
-  } else {
-    ring_svg(b$values$latest_value, pct(b$display$value))
-  }
-  note <- if (!is_shown(b)) "Data not available" else
-    sprintf('2030 SDG target: <b style="color:var(--k)">%s%%</b>', b$values$sdg_target)
-  sprintf('<td style="width:33%%"><div class="c">%s<div class="rlab">%s</div><div class="grey" style="font-size:6.6pt;margin-top:.6mm">%s</div>%s</div></td>',
-          ring, label, note, status_badge(b))
-}
-
-child_paths <- c("outcome2.p11", "outcome2.p12", "outcome2.p13")
-child_years <- unlist(lapply(child_paths, function(p) {
+# One legend for both lines, from the first line that has the region
+c_lines <- Filter(Negate(is.null), lapply(c("outcome2.c1", "outcome2.c2"), function(p) {
   b <- get_block(p)
-  if (is_shown(b)) b$display$year else NULL
+  if (is_shown(b)) b$values$line else NULL
 }))
-child_year <- if (length(child_years) == 0) "" else
-  sprintf(' <span class="grey" style="font-size:7.4pt">(%s)</span>', names(which.max(table(child_years))))
+c_labels <- c(country = REPORT_COUNTRY_NAME, region = NA, world = NA)
+for (l in c_lines) for (k in c("region", "world")) {
+  if (is.na(c_labels[[k]]) && k %in% l$key) c_labels[[k]] <- l$label[l$key == k]
+}
+
+# C3: rings, order stunting, wasting, overweight (rule R4)
+c3 <- get_block("outcome2.c3")
+rings <- if (is_shown(c3)) c3$display$rings else data.frame(
+  key = c("stunting", "wasting", "overweight"), label = c("Stunting", "Wasting", "Overweight"),
+  target = "", text = NA, year = NA, target_met = FALSE, status = "no_data"
+)
+ring_html <- vapply(seq_len(nrow(rings)), function(i) {
+  r <- rings[i, ]
+  ok <- r$status != "no_data" && has_val(r$text)
+  value <- if (ok) suppressWarnings(as.numeric(r$text)) else NA
+  note <- if (ok) r$target else "No data available"
+  if (ok && has_val(c3$display$year) && !identical(as.character(r$year), c3$display$year)) {
+    note <- sprintf('%s <span class="o2-y">(%s)</span>', note, r$year)
+  }
+  sprintf('<div class="o2-rg">%s<b>%s</b><small>%s</small></div>',
+          o2_ring_svg(value, r$text, isTRUE(r$target_met)), toupper(r$label), note)
+}, character(1))
 
 cat_html(
-  '<table><tr>',
-  '<td style="width:48%;padding-right:4mm"><div class="panel">',
-  compare_row("outcome2.p9", "Adults, obesity"),
-  '<div class="split" style="margin-top:2mm;padding-top:2mm">',
-  compare_row("outcome2.p10", "Women (15 to 49), anaemia"),
-  '</div></div></td>',
-  '<td style="padding-left:4mm">',
-  sprintf('<div class="h2 c">Children under 5 years%s</div>', child_year),
-  '<table style="margin-top:3mm"><tr>',
-  child_ring("outcome2.p11", "Wasting"),
-  child_ring("outcome2.p12", "Overweight"),
-  child_ring("outcome2.p13", "Stunting"),
-  '</tr></table>',
-  src(child_paths),
-  '</td></tr></table>'
+  '<div class="o2-nut"><div>',
+  nut_row("outcome2.c1", "Obesity in adults"),
+  nut_row("outcome2.c2", "Anaemia in women (15 to 49 years)"),
+  if (length(c_lines) > 0) position_legend_html(c_labels) else "",
+  '</div><div>',
+  sprintf('<div class="o2-gt o2-ct">Children under five years%s</div>', if (is_shown(c3)) o2_year(c3$display$year) else ""),
+  sprintf('<div class="o2-rgs">%s</div>', paste(ring_html, collapse = "")),
+  status_badge(c3),
+  '</div></div>'
 )
 ```
 
+```{r o2-water, results='asis'}
+# D. Safe water and food waste (D1, D2)
+cat_html(sec('<b class="nx-lab">Safe water and food waste.</b> Access to safe drinking water and food wasted along the way to the table'))
+
+d1 <- get_block("outcome2.d1")
+d1_html <- sprintf(
+  '<div><div class="o2-fd">%s<b>%s</b></div><span>of the population uses <em>safely managed drinking water</em> services%s</span>%s%s</div>',
+  icon_img("water-drop-o2.png", "8.4mm"),
+  if (is_shown(d1)) paste0(txt(d1$display$value), "%") else na_value(),
+  if (is_shown(d1)) sprintf(' <i class="o2-y">(%s)</i>', d1$display$year) else "",
+  paste0(
+    if (is_shown(d1) && has_val(d1$display$urban)) sprintf('<small>Urban areas: %s%%</small>', d1$display$urban) else "",
+    target_line_html(d1)
+  ),
+  status_badge(d1)
+)
+
+d2 <- get_block("outcome2.d2")
+d2_html <- sprintf(
+  '<div><div class="o2-fd">%s<b>%s</b></div><span><em>food waste</em> per person per year%s</span>%s</div>',
+  icon_img("food-waste.svg", "8mm", "o2-fi"),
+  if (is_shown(d2)) sprintf('%s <small>kg</small>', txt(d2$display$value)) else na_value(),
+  if (is_shown(d2)) sprintf(' <i class="o2-y">(%s)</i>', d2$display$year) else "",
+  status_badge(d2)
+)
+
+cat_html('<div class="o2-foot2">', d1_html, d2_html, '</div>')
+```
+
 ```{r o2-close, results='asis'}
-cat_html(page_close(PAGE_NOTES$o2, "R"))
+cat_html(page_close(side = "R", footer = FALSE))
 ```
 
 <!-- =====================================================================
@@ -779,10 +850,10 @@ schooling <- paste0(
     sd <- sd[sd$sex %in% names(labels), ]
     sd <- sd[order(match(sd$sex, names(labels))), ]
     paste0(
-      bar_benchmark_svg(sprintf("%s (%s)", labels[sd$sex], sd$year), sd$value, b$values$benchmark),
-      if (has_val(b$display$benchmark_word)) sprintf(
-        '<div style="font-size:8.6pt;margin-top:2mm">Mean years of schooling is <b>%s</b> the <span style="color:#F0B429;font-weight:700">%s-year universal benchmark</span>.</div>',
-        b$display$benchmark_word, b$values$benchmark) else ""
+      bar_target_svg(sprintf("%s (%s)", labels[sd$sex], sd$year), sd$value, b$values$target),
+      if (has_val(b$display$target_word)) sprintf(
+        '<div style="font-size:8.6pt;margin-top:2mm">Mean years of schooling is <b>%s</b> the <span style="color:#F0B429;font-weight:700">2030 target of %s years</span>.</div>',
+        b$display$target_word, b$values$target) else ""
     )
   }, height = H$schooling),
   src("outcome4.p4")
@@ -1112,6 +1183,12 @@ for (p in c("outcome1.b_crops", "outcome1.b_livestock")) {
   b <- get_block(p)
   if (!has_val(o1_region) && is_shown(b) && has_val(b$display$region_name)) o1_region <- b$display$region_name
 }
+o2_region <- NA
+for (p in c("outcome2.c1", "outcome2.c2", "outcome2.b4")) {
+  b <- get_block(p)
+  l <- if (is_shown(b)) b$values$line else NULL
+  if (!has_val(o2_region) && !is.null(l) && "region" %in% l$key) o2_region <- l$label[l$key == "region"]
+}
 ANNEX_NOTES <- list(
   outcome1 = c(
     sprintf("Changes are point to point from %s to the latest year with data. Stable means within plus or minus %s%%.", BASELINE_YEAR, STABLE_BAND),
@@ -1119,6 +1196,15 @@ ANNEX_NOTES <- list(
     "Livestock yield is carcass weight per animal. For eggs it is kg per hen per year. Chicken meat value is paired with poultry meat yield, and sheep meat value with sheep and goat meat yield.",
     "Fertilizer nutrients: N nitrogen, P<sub>2</sub>O<sub>5</sub> phosphate, K<sub>2</sub>O potash.",
     "Other is the part of the sector total not covered by the groups shown (groups below 1% of the total are included in it). In livestock it includes milk."
+  ),
+  outcome2 = c(
+    "&ldquo;1 in N&rdquo; is 100 divided by the prevalence, rounded.",
+    "&ldquo;&lt;2.5%&rdquo; means the prevalence of undernourishment is below 2.5%, the lowest level reported; the number of people is not published in that case.",
+    "Sources of dietary energy use 4 kcal per gram of carbohydrate and protein and 9 kcal per gram of fat. &ldquo;Other&rdquo; is the remainder (for example alcohol).",
+    if (has_val(o2_region)) sprintf("The position lines compare %s with %s and the World, in the same year. Each line runs from the lowest to the highest of the values shown.", REPORT_COUNTRY_NAME, o2_region),
+    if (is_shown(get_block("outcome2.b4")) && is.null(get_block("outcome2.b4")$values$line))
+      "Cost of a healthy diet: the platform has no regional or World value for this year, so no position line is shown.",
+    "2030 targets are the global SCOPE targets (Table A1, updated 25 November 2026), the same for every country; regional and income benchmarks are not used. &ldquo;Target met&rdquo; is shown when the latest value meets the target. The stunting target (40% fewer stunted children) and the anaemia target (50% less than in 2012) are set against a baseline and are not tested."
   )
 )
 notes_html <- paste(vapply(names(ANNEX_NOTES), function(o) {

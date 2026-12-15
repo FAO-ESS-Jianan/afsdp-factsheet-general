@@ -2,9 +2,6 @@
 # Outcome 4: Livelihoods, poverty and inequality
 # =============================================================================
 
-# Years of schooling benchmark
-SCHOOLING_BENCHMARK <- 12
-
 # Net migration rate: no % change if the baseline rate is smaller than this
 # (per 1,000 people) or the sign changes, as the % would be meaningless
 MIN_BASELINE_RATE <- 0.5
@@ -60,17 +57,19 @@ o4_p4 <- function(ctx) {
   total <- if (length(total) == 1) total else NA_real_
   s <- block_status("ok", setdiff(names(uids), now$sex))
 
+  # 2030 target (R/2-transform/targets.R): 12 years
+  target <- target_check("720", total)
+
   new_block(
     s$status, s$note,
     values = list(
       by_sex = select(now, sex, value, year),
-      total = total, benchmark = SCHOOLING_BENCHMARK,
-      below_benchmark = if (is.na(total)) NA else total < SCHOOLING_BENCHMARK),
+      total = total, target = target$value, target_met = target$met),
     display = list(
       by_sex = transmute(now, sex, value = fmt_num(value, 1)),
       unit = "years", year = as.character(latest),
-      benchmark_word = if (is.na(total)) NA_character_ else
-        if (total < SCHOOLING_BENCHMARK) "below" else "at or above"),
+      target_word = if (is.na(total)) NA_character_ else
+        if (isTRUE(target$met)) "at or above" else "below"),
     latest_year = latest, unit = "years", source = now$source[1]
   )
 }

@@ -46,7 +46,7 @@ link_settings <- list(
 
 # ---- 2. Load functions and data ---------------------------------------------
 
-for (f in c("utils.R", "outcome1.R", "outcome2.R", "outcome3.R", "outcome4.R",
+for (f in c("utils.R", "targets.R", "outcome1.R", "outcome2.R", "outcome3.R", "outcome4.R",
             "outcome_cross.R", "links.R")) {
   source(file.path(script_dir, f), local = TRUE)
 }

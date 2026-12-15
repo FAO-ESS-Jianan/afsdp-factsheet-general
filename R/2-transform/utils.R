@@ -153,6 +153,47 @@ summarise_series <- function(s) {
   )
 }
 
+#' Value of a series in one year (NA if missing)
+value_in <- function(s, y) {
+  v <- s$value[s$year == y & !is.na(s$value)]
+  if (length(v) == 0) NA_real_ else v[1]
+}
+
+#' Last non-missing row of a series (unit, source, flag of the block)
+last_row <- function(s) slice_tail(filter(s, !is.na(value)), n = 1)
+
+#' Block with the latest value and the series from BASELINE_YEAR (trend line),
+#' and the change since BASELINE_YEAR (Outcome 1 KPI cards, trend lines of
+#' Outcome 2)
+#' @param s      series (year, value, unit, source, flag)
+#' @param scale  stored value / scale = shown value
+#' @param change FALSE when the page shows no change: a missing baseline value
+#'               then does not make the block "partial"
+trend_block <- function(s, scale = 1, digits = 1, unit_label = NA_character_,
+                        remark = NA_character_, change = TRUE) {
+  s <- filter(s, !is.na(value))
+  if (nrow(s) == 0) return(block_no_data())
+  m <- change_since_base(s)
+  obs <- last_row(s)
+  missing <- if (change && is.na(m$change_pct)) sprintf("value of %d", BASELINE_YEAR) else character()
+  st <- block_status("ok", missing, remark)
+  new_block(
+    st$status, st$note,
+    values = list(latest_value = m$latest_value, baseline_value = m$baseline_value,
+                  change_pct = m$change_pct, trend = trend_class(m$change_pct),
+                  time_series = m$series),
+    display = list(value = fmt_num(m$latest_value / scale, digits), unit = unit_label,
+                   year = as.character(m$latest_year),
+                   baseline = fmt_num(m$baseline_value / scale, digits),
+                   change = fmt_change0(m$change_pct), trend = trend_class(m$change_pct),
+                   since = if (is.na(m$baseline_year)) NA_character_ else as.character(m$baseline_year)),
+    latest_year = m$latest_year,
+    # without change: first year of the trend line (for the annex)
+    baseline_year = if (change) m$baseline_year else as.integer(min(m$series$year)),
+    unit = obs$unit, source = obs$source, flag = obs$flag
+  )
+}
+
 #' summarise_series() of one sub-indicator of the country
 metric <- function(ctx, uid) summarise_series(get_series(ctx$data$country, uid))
 
@@ -239,6 +280,72 @@ compare_areas <- function(ctx, uid, m, digits = 1) {
     world      = compare_one(ctx, uid, "world",      m$latest_year, m$latest_value, digits),
     sub_region = compare_one(ctx, uid, "sub_region", m$latest_year, m$latest_value, digits)
   )
+}
+
+
+# ---- Reference region (Outcomes 1 and 2) -------------------------------------
+
+#' Region compared with the country: the M49 intermediate region (e.g. South
+#' America) when it has data for any of `uids`, otherwise the sub-region (e.g.
+#' Latin America and the Caribbean). Returns list(level, code, name) or NULL.
+compare_region <- function(ctx, uids) {
+  has_data <- function(level) {
+    d <- ctx$data[[level]]
+    !is.null(d) && any(uids %in% names(d))
+  }
+  levels <- c("intermediate_region", "sub_region")
+  levels <- levels[vapply(levels, function(l) !is.na(ctx$areas[[l]]$code %||% NA), logical(1))]
+  if (length(levels) == 0) return(NULL)
+  chosen <- Find(has_data, levels) %||% levels[1]
+  c(list(level = chosen), ctx$areas[[chosen]])
+}
+
+#' Position line (Outcome 2, rule R3): country, region and World on one line.
+#' The scale runs from the lowest to the highest value, padded by `pad` of the
+#' range at each end. Labels closer than `min_gap` (% of the line) are moved
+#' apart symmetrically; markers keep their true position. Areas without a value
+#' in the country's year are left off; with fewer than two values there is no
+#' line (NULL).
+#' @return tibble key, label, value, text, pos, label_pos (0-100)
+position_line <- function(ctx, uid, year, country_value, digits = 1, suffix = "",
+                          pad = 0.22, min_gap = 25) {
+  if (is.na(year) || is.na(country_value)) return(NULL)
+  region <- compare_region(ctx, uid)
+  pts <- tibble(
+    key   = c("country", "region", "world"),
+    label = c(ctx$meta$name, region$name %||% NA_character_, ctx$areas$world$name %||% "World"),
+    value = c(country_value,
+              if (is.null(region)) NA_real_ else value_in(get_series(ctx$data[[region$level]], uid), year),
+              value_in(get_series(ctx$data$world, uid), year))
+  ) |> filter(!is.na(value))
+  if (nrow(pts) < 2) return(NULL)
+
+  lo <- min(pts$value); hi <- max(pts$value)
+  span <- hi - lo
+  if (span == 0) span <- max(abs(hi), 1)
+  lo <- lo - pad * span; hi <- hi + pad * span
+  pts$pos <- (pts$value - lo) / (hi - lo) * 100
+
+  # labels: push neighbours apart until all gaps are at least min_gap
+  lp <- pts$pos
+  o <- order(lp)
+  for (k in 1:20) {
+    moved <- FALSE
+    for (i in seq_along(o)[-1]) {
+      a <- o[i - 1]; b <- o[i]
+      gap <- lp[b] - lp[a]
+      if (gap < min_gap) {
+        d <- (min_gap - gap) / 2
+        lp[a] <- lp[a] - d; lp[b] <- lp[b] + d
+        moved <- TRUE
+      }
+    }
+    if (!moved) break
+  }
+  shift <- max(0, 5 - min(lp)) - max(0, max(lp) - 95)
+  pts$label_pos <- lp + shift
+  pts$text <- paste0(fmt_num(pts$value, digits), suffix)
+  pts
 }
 
 

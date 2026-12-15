@@ -60,42 +60,6 @@ YIELD_SCALE <- tribble(
 )
 
 
-# ---- Helpers -------------------------------------------------------------------
-
-#' Value of a series in one year (NA if missing)
-value_in <- function(s, y) {
-  v <- s$value[s$year == y & !is.na(s$value)]
-  if (length(v) == 0) NA_real_ else v[1]
-}
-
-#' Last non-missing row of a series (unit, source, flag of the block)
-last_row <- function(s) slice_tail(filter(s, !is.na(value)), n = 1)
-
-#' KPI block: latest value, trend from 2015 and change (A1, A2, A3, D2)
-#' @param s      series (year, value, unit, source, flag)
-#' @param scale  stored value / scale = shown value
-trend_block <- function(s, scale = 1, digits = 1, unit_label = NA_character_,
-                        remark = NA_character_) {
-  s <- filter(s, !is.na(value))
-  if (nrow(s) == 0) return(block_no_data())
-  m <- change_since_base(s)
-  obs <- last_row(s)
-  st <- block_status("ok", if (is.na(m$change_pct)) sprintf("value of %d", BASELINE_YEAR) else character(), remark)
-  new_block(
-    st$status, st$note,
-    values = list(latest_value = m$latest_value, baseline_value = m$baseline_value,
-                  change_pct = m$change_pct, trend = trend_class(m$change_pct),
-                  time_series = m$series),
-    display = list(value = fmt_num(m$latest_value / scale, digits), unit = unit_label,
-                   year = as.character(m$latest_year),
-                   baseline = fmt_num(m$baseline_value / scale, digits),
-                   change = fmt_change0(m$change_pct), trend = trend_class(m$change_pct),
-                   since = if (is.na(m$baseline_year)) NA_character_ else as.character(m$baseline_year)),
-    latest_year = m$latest_year, baseline_year = m$baseline_year,
-    unit = obs$unit, source = obs$source, flag = obs$flag
-  )
-}
-
 
 # ---- A. Output, productivity and value addition ---------------------------------
 
@@ -128,19 +92,8 @@ o1_a3 <- function(ctx) {
 
 # ---- B. Production mix ---------------------------------------------------------
 
-#' Region of the yield comparison: the intermediate region (e.g. South America)
-#' when it has yield data, otherwise the sub-region
-yield_region <- function(ctx, yield_uids) {
-  has_yields <- function(level) {
-    d <- ctx$data[[level]]
-    !is.null(d) && any(yield_uids %in% names(d))
-  }
-  levels <- c("intermediate_region", "sub_region")
-  levels <- levels[vapply(levels, function(l) !is.na(ctx$areas[[l]]$code %||% NA), logical(1))]
-  if (length(levels) == 0) return(NULL)
-  chosen <- Find(has_yields, levels) %||% levels[1]
-  c(list(level = chosen), ctx$areas[[chosen]])
-}
+#' Region of the yield comparison: see compare_region() in utils.R
+yield_region <- function(ctx, yield_uids) compare_region(ctx, yield_uids)
 
 #' Rule R2: marker positions (0-100) on a strip from lo to hi; markers less
 #' than MIN_GAP apart are moved apart symmetrically

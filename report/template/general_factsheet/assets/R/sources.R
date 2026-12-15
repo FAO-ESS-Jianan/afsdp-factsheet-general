@@ -88,7 +88,7 @@ add_reference <- function(ref) {
 }
 
 #' "Source: ..." line for one or more blocks, one entry per source code
-#' @param ... block paths, e.g. "outcome2.p6", "outcome2.p8"
+#' @param ... block paths, e.g. "outcome3.p4", "outcome3.p5"
 #' @param year override the years taken from the blocks
 src <- function(..., year = NULL) {
   paths <- c(...)
