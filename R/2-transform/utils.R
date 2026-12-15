@@ -55,6 +55,29 @@ ordinal <- function(n) {
   out
 }
 
+#' Whole-number change with sign: "+10%", "-3%", "0%" (Outcome 1)
+fmt_change0 <- function(x) {
+  r <- round(x) + 0
+  out <- paste0(ifelse(r > 0, "+", ""), fmt_num(r, 0), "%")
+  out[is.na(x)] <- NA_character_
+  out
+}
+
+#' Rule R3: "up" above +2%, "down" below -2%, else "stable" (unrounded value)
+STABLE_BAND <- 2
+trend_class <- function(x) {
+  out <- ifelse(x > STABLE_BAND, "up", ifelse(x < -STABLE_BAND, "down", "stable"))
+  out[is.na(x)] <- NA_character_
+  out
+}
+
+#' Yield: one decimal below 100, none from 100
+fmt_yield <- function(x) {
+  out <- ifelse(abs(x) < 100, fmt_num(x, 1), fmt_num(x, 0))
+  out[is.na(x)] <- NA_character_
+  out
+}
+
 #' Threshold text ("<100") divided by `scale`: "<0.1"
 scale_threshold <- function(text, scale = 1, digits = 1) {
   number <- suppressWarnings(as.numeric(str_remove_all(text, "[<>,\\s]")))
@@ -132,6 +155,29 @@ summarise_series <- function(s) {
 
 #' summarise_series() of one sub-indicator of the country
 metric <- function(ctx, uid) summarise_series(get_series(ctx$data$country, uid))
+
+#' Rule R4: change from the fixed baseline year to the latest year (point to
+#' point). NA when either year has no number.
+BASELINE_YEAR <- 2015L
+change_since_base <- function(s, base = BASELINE_YEAR) {
+  s <- filter(s, !is.na(value))
+  out <- list(latest_year = NA_integer_, latest_value = NA_real_,
+              baseline_year = NA_integer_, baseline_value = NA_real_, change_pct = NA_real_,
+              series = tibble(year = integer(), value = numeric()))
+  if (nrow(s) == 0) return(out)
+  s <- arrange(s, year)
+  latest <- slice_tail(s, n = 1)
+  out$latest_year  <- latest$year
+  out$latest_value <- latest$value
+  out$series       <- s |> filter(year >= base) |> select(year, value)
+  b <- s[s$year == base, ]
+  if (nrow(b) == 1 && base < latest$year && b$value != 0) {
+    out$baseline_year  <- base
+    out$baseline_value <- b$value
+    out$change_pct     <- (latest$value - b$value) / abs(b$value) * 100
+  }
+  out
+}
 
 #' Formatted latest value of a metric (the threshold text if there is no number)
 fmt_latest <- function(m, digits = 1, scale = 1) {

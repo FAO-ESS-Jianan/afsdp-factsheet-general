@@ -14,3 +14,6 @@ faostat_gt,FAOSTAT GT,"FAO. 2025. FAOSTAT: Emissions totals (GT), AR5 GWP."
 unesco_opri,UIS OPRI,UNESCO Institute for Statistics. 2025. Other Policy Relevant Indicators (OPRI).
 wb_wdi,World Bank WDI,World Bank. 2025. World Development Indicators (WDI).
 faostat_cp,FAOSTAT CP,FAO. 2025. FAOSTAT: Consumer Price Indices (CP).
+faostat_fo,FAOSTAT FO,FAO. 2025. FAOSTAT: Forestry Production and Trade (FO).
+faostat_rfn,FAOSTAT RFN,FAO. 2025. FAOSTAT: Fertilizers by Nutrient (RFN).
+faostat_rp,FAOSTAT RP,FAO. 2025. FAOSTAT: Pesticides Use (RP).

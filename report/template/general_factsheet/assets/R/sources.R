@@ -24,7 +24,7 @@ load_sources <- function(file) {
   s
 }
 
-# Block from its path: "outcome1.p3.1" -> file_dat$outcome1$p3.1
+# Block from its path: "outcome1.b_crops" -> file_dat$outcome1$b_crops
 get_block <- function(path) {
   parts <- strsplit(path, ".", fixed = TRUE)[[1]]
   out <- file_dat[[parts[1]]]

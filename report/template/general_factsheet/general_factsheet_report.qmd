@@ -3,15 +3,19 @@
 # General Factsheet: one country, from data/2_processed/
 # =============================================================================
 #
-# Layout  A4 pages of input/SCOPE_AFS_Factsheet_Chile _v2_publication_09_09_26 5.html
+# Layout  A4 pages of input/SCOPE_AFS_Factsheet_Chile _v2_publication_09_09_26 5.html;
+#         Outcome 1 from input/template/General_Outcome1_ASM_14_24_26.html
+#         (spec: input/template/2_Outcome1_target_design_and_spec.pdf)
 # Data    data/2_processed/db-general_factsheet-countries.rds
 #         (made by R/2-Transform-country.R)
 # Sources input/factsheet_sources.csv (by afs_source_code): short name under
 #         the blocks and full reference in the footer. The links to the
 #         indicators on the AFS Data Platform come with the data ($links of
 #         each block, built by R/2-Transform-country.R), see assets/R/sources.R
-# Icons   assets/icons/ (taken from the HTML template). The ranked products
-#         have no icon for now: see ranking_icon_html() in assets/R/helpers.R
+# Icons   assets/icons/ (taken from the HTML templates). Outcome 1: o1-crops,
+#         o1-livestock and water-drop (SCOPE set); capture, aquaculture,
+#         roundwood and planted-forest are Phosphor icons (MIT) used as
+#         placeholders. assets/icons/livelihoods/ is kept for Outcome 4.
 #
 # Render one country (from the project folder):
 #   quarto render report/template/general_factsheet/general_factsheet_report.qmd -P iso3c:CHL
@@ -83,9 +87,14 @@ knitr::knit_hooks$set(document = function(x) {
 # "12.3%" or "n/a"
 pct <- function(x) if (identical(x, NA_HTML)) x else paste0(x, "%")
 
-# Notes printed in the footer of each page
+# Same as in R/2-transform/utils.R: baseline year (rule R4) and stable band
+# of a change (rule R3, plus or minus %)
+BASELINE_YEAR <- 2015
+STABLE_BAND <- 2
+
+# Notes printed in the footer of each page (Outcome 1 has none on the page:
+# its notes are in the annex, see ANNEX_NOTES)
 PAGE_NOTES <- list(
-  o1 = "Changes since the baseline year are point to point. Global rankings are FAOSTAT country rankings by production quantity. Comparisons with World and the sub-region are ratios of the latest values.",
   o2 = "&ldquo;1 in N&rdquo; is 100 divided by the prevalence, rounded. Changes since the baseline year are point to point. The food groups shown are not exhaustive. When it is not published, the number of people unable to afford a healthy diet is estimated as prevalence &times; population.",
   o3 = "The donut shows the composition of agricultural land; forest is given as a share of land area. Land changes are point to point. Livestock and agricultural-land emissions overlap and are not additive.",
   o4 = "&ldquo;1 in N&rdquo; is 100 divided by the share, rounded. Changes are point to point from the baseline year. Inequality levels of the Gini index: below 30 low, 30 to 50 moderate, above 50 high.",
@@ -96,8 +105,8 @@ PAGE_NOTES <- list(
 # dashed box of the same height, so the pages keep their layout and stay full.
 # Estimated from the font sizes and chart proportions of the template.
 H <- list(
-  # Outcome 1
-  kpi = 62, ranking = 46, value_added = 14, water_eff = 30,
+  # Outcome 1: KPI line, sector panel, input charts
+  o1_spark = 21, o1_sector = 52, o1_input = 40,
   # Outcome 2
   insecurity = 44, one_in_n = 28, people_number = 12,
   food_supply = 45, cost = 48, compare = 15,
@@ -114,111 +123,213 @@ H <- list(
 
 <!-- =====================================================================
      PAGE 1 — OUTCOME 1 · Pre- and post-production
+     Design: input/template/General_Outcome1_ASM_14_24_26.html
+     Spec:   input/template/2_Outcome1_target_design_and_spec.pdf
+     No sources or notes on this page (rule R6): they are in the annex.
      ===================================================================== -->
 
 ```{r o1-open, results='asis'}
 cat_html(page_open(
   "#59C1C4", "Pre- and post-production",
   "This outcome refers to the capacity of agrifood systems to sustainably generate food and agricultural outputs through efficient resource use, productivity gains and well-functioning value chains.",
-  band = "OUTCOME 1. ENHANCED PRE- AND POST-PRODUCTION", side = "L"
+  band = "OUTCOME 1. ENHANCED PRE- AND POST-PRODUCTION", side = "L", class = "o1"
 ))
 ```
 
-```{r o1-kpis, results='asis'}
-cat_html(sec("Growth in agricultural output does not necessarily imply proportional gains in productivity", first = TRUE))
+```{r o1-output, results='asis'}
+# A. Output, productivity and value addition (A1, A2, A3)
+cat_html(sec('<b class="nx-lab">Output, productivity and value addition.</b> Three measures of the scale and performance of the sector', first = TRUE))
 
-kpi_cell <- function(path, title, lead, unit, caption, desc, cls = "") {
+#' One KPI card
+#' @param subject  sentence after "In <year>, "
+#' @param caption  text under the number
+#' @param note     unit note under the change
+kpi_card <- function(path, subject, caption, note) {
   b <- get_block(path)
-  inner <- if (is_shown(b)) {
-    ts <- b$values$time_series
-    change <- if (has_val(b$values$change_pct)) {
-      sprintf('<div class="chg">%s since %s<u>%s</u></div>', chg_span(b$values$change_pct), b$years$baseline, desc)
-    } else ""
-    paste0(
-      sprintf('<div class="kq">%s</div>', sprintf(lead, b$display$year)),
-      sprintf('<div class="k1">%s <span class="u">%s</span><small>%s</small></div>', txt(b$display$value), unit, caption),
-      spark_svg(ts$year, ts$value),
-      change
-    )
-  } else status_card(b, title, H$kpi)
-  sprintf('<td class="%s" style="width:50%%"><div class="cell">%s%s%s</div></td>', cls, inner, src(path), status_badge(b))
+  shown <- is_shown(b)
+  lead <- if (shown && has_val(b$display$year)) sprintf("In %s, %s", b$display$year, subject) else
+    paste0(toupper(substr(subject, 1, 1)), substring(subject, 2))
+  value <- if (shown) sprintf('%s <span class="u">%s</span>', txt(b$display$value), b$display$unit) else na_value()
+  spark <- if (shown) kpi_spark_svg(b$values$time_series$year, b$values$time_series$value) else ""
+  if (spark == "") spark <- sprintf('<div style="height:%smm"></div>', H$o1_spark)
+  change <- if (shown && has_val(b$values$change_pct)) {
+    sprintf('%s <span>since %s</span>', chip_html(b$display$change, b$display$trend), b$display$since)
+  } else ""
+  sprintf(
+    '<div class="nx-k"><div class="kq">%s</div><div class="k1">%s<small>%s</small></div>%s<div class="nx-kch">%s<u>%s</u></div>%s</div>',
+    lead, value, caption, spark, change, note, status_badge(b)
+  )
 }
 
 cat_html(
-  '<table class="kpi"><tr>',
-  kpi_cell("outcome1.p1", "Value of agricultural production",
-           paste0("In %s, agriculture in ", REPORT_COUNTRY_NAME, " generates"),
-           "thousand Int$", "in gross production value",
-           "Gross production value, constant 2014 to 2016 Int$", cls = "l"),
-  kpi_cell("outcome1.p2", "Agricultural value added per worker",
-           "In %s, each agricultural worker generates",
-           "US$", "in value added per worker",
-           "Agriculture value added per worker, constant 2015 US$"),
-  '</tr></table>'
+  '<div class="nx-k3">',
+  kpi_card("outcome1.a1", paste0("agriculture in ", REPORT_COUNTRY_NAME, " generates"),
+           "in gross production value", "constant 2014 to 2016 Int$"),
+  kpi_card("outcome1.a2", "each agricultural worker generates",
+           "in value added per worker", "constant 2015 US$"),
+  kpi_card("outcome1.a3", "food, beverage and tobacco manufacturing adds",
+           "in value added", "constant 2015 USD"),
+  '</div>'
 )
 ```
 
-```{r o1-ranking, results='asis'}
-cat_html(sec("Production volumes and global rankings help contextualize the role of key products within AFS"))
-cat_html('<div class="ptitle">Leading agricultural products and global production ranking</div>')
+```{r o1-mix, results='asis'}
+# B. Production mix (B1 to B6)
+o1_crops <- get_block("outcome1.b_crops")
+o1_livestock <- get_block("outcome1.b_livestock")
+o1_mix <- Filter(is_shown, list(o1_crops, o1_livestock))
+mix_year <- if (length(o1_mix) > 0) o1_mix[[1]]$display$year else NA
+cat_html(sec(sprintf(
+  '<b class="nx-lab">Production mix.</b> The mix of products and their yields shape the value that agriculture generates%s',
+  if (has_val(mix_year)) sprintf(" (%s)", mix_year) else ""
+)))
 
-rank_col <- function(path, title, icons = TRUE) {
-  body <- show_block(get_block(path), title, function(b) {
-    it <- b$display$items
-    paste(sprintf(
-      '<table class="prow"><tr>
-         <td style="width:32%%"><span class="rk">%s</span><span class="rks">in the world</span></td>
-         <td class="c" style="width:32%%">%s<div class="plab">%s</div></td>
-         <td class="r" style="width:36%%"><span class="pv">%s</span><span class="pu">%s</span></td>
-       </tr></table>',
-      it$rank, vapply(seq_len(nrow(it)), ranking_icon_html, character(1), show = icons),
-      tolower(it$item), it$value, it$unit
-    ), collapse = "")
-  }, height = H$ranking)
-  sprintf('<td><div class="pill">%s</div>%s%s</td>', title, body, src(path))
+#' One sector panel: header (B1) and the table of product groups (B2 to B5)
+sector_panel <- function(b, name, icon, yield_unit) {
+  if (!is_shown(b)) return(paste0(status_card(b, name, H$o1_sector), status_badge(b)))
+  d <- b$display
+  change <- if (has_val(d$trend)) paste0(chip_html(d$change, d$trend), sprintf("<small>since %s</small>", d$since)) else na_value("n/a")
+  head <- sprintf(
+    '<div class="nx-head"><div class="nx-h1">%s<span>%s</span></div><div class="nx-h2"><b>%s</b> %s<small>gross production value</small></div><div class="nx-h3">%s</div></div>',
+    icon_img(icon, "5mm"), name, txt(d$value), d$unit, change
+  )
+  rows <- d$rows
+  body <- vapply(seq_len(nrow(rows)), function(i) {
+    r <- rows[i, ]
+    if (isTRUE(r$other)) {
+      return(sprintf('<tr><td class="nx-n nx-o">%s</td><td class="nx-sh c nx-o">%s</td><td class="nx-sc c nx-o nx-na">n/a</td><td></td></tr>',
+                     r$item, r$share))
+    }
+    yield <- if (has_val(r$yield) && has_val(r$pos_country)) sprintf('<td class="nx-sc">%s</td>', yield_strip_html(r)) else
+      '<td class="nx-sc c nx-na">n/a</td>'
+    sprintf('<tr><td class="nx-n">%s</td><td class="nx-sh c">%s</td>%s<td class="r nx-y">%s</td></tr>',
+            r$item, r$share, yield, chip_html(r$change, r$trend))
+  }, character(1))
+  table <- sprintf(
+    '<table class="nx-t"><tr class="nx-th"><td></td><td class="c">Share of<br>value</td><td class="c">Yield<br>%s</td><td class="r">Yield change<br>%s&ndash;%s</td></tr>%s</table>',
+    yield_unit, BASELINE_YEAR, d$year, paste(body, collapse = "")
+  )
+  paste0(head, table, status_badge(b))
 }
 
+region_name <- NA
+for (b in o1_mix) if (!has_val(region_name) && has_val(b$display$region_name)) region_name <- b$display$region_name
+
 cat_html(
-  '<table class="pgrid"><tr>',
-  rank_col("outcome1.p3.1", "Crops production"),
-  rank_col("outcome1.p3.2", "Livestock production"),
-  rank_col("outcome1.p3.3", "Fishery production", icons = FALSE),
-  '</tr></table>'
+  '<table class="nx-grid"><tr>',
+  '<td>', sector_panel(o1_crops, "Crops", "o1-crops.png", "tonnes per hectare"), '</td>',
+  '<td>', sector_panel(o1_livestock, "Livestock", "o1-livestock.png", "kg per animal"), '</td>',
+  '</tr></table>',
+  # B6: legend, always shown
+  sprintf(
+    '<div class="nx-leg"><span class="nx-kd"></span> %s &nbsp; <span class="nx-kd nx-kr"></span> %s &nbsp;&middot;&nbsp; Yield change: %s increase &nbsp;%s stable (&plusmn;%s%%) &nbsp;%s decrease</div>',
+    REPORT_COUNTRY_NAME, if (has_val(region_name)) region_name else "Region",
+    chip_html(NULL, "up"), chip_html(NULL, "stable"), STABLE_BAND, chip_html(NULL, "down")
+  )
 )
 ```
 
-```{r o1-value-water, results='asis'}
-p4_html <- paste0(
-  '<div class="sec" style="margin-top:0">Value addition beyond primary production is a key component of agrifood systems</div>',
-  '<div style="font-size:10pt;padding:1mm 0 0">Food &amp; beverage manufacturing</div>',
-  show_block(get_block("outcome1.p4"), "Food &amp; beverage manufacturing value added", function(b) {
-    sprintf('<div class="wu"><b>%s</b> <span class="u">USD million</span><br>value added <span class="grey">(%s)</span></div>',
-            txt(b$display$value), b$display$year)
-  }, height = H$value_added),
-  src("outcome1.p4")
-)
+```{r o1-other, results='asis'}
+# C. Other primary sectors (C1, C2)
+o1_fish <- get_block("outcome1.c_fish")
+o1_forest <- get_block("outcome1.c_forest")
+# Title year: the most common latest year of the rows (the later one on a
+# tie); a row with another year shows it after its label
+other_years <- unlist(lapply(Filter(is_shown, list(o1_fish, o1_forest)), function(b) {
+  y <- b$display$rows$year
+  y[!is.na(y)]
+}))
+other_year <- if (length(other_years) == 0) NA else {
+  tab <- table(other_years)
+  max(as.integer(names(tab)[tab == max(tab)]))
+}
 
-p5_html <- paste0(
-  '<div class="sec" style="margin-top:0">Resource use efficiency shapes the economic performance of agrifood systems</div>',
-  show_block(get_block("outcome1.p5"), "Water use efficiency in agriculture", function(b) {
+#' Box of two rows; a row without data says "No data available"
+#' @param items list of list(key, label, icon, unit)
+group_box <- function(b, title, items) {
+  rows <- if (is_shown(b)) b$display$rows else NULL
+  cells <- vapply(seq_along(items), function(i) {
+    it <- items[[i]]
+    r <- if (is.null(rows)) NULL else rows[rows$key == it$key, ]
+    has <- !is.null(r) && nrow(r) == 1 && has_val(r$value)
+    value <- if (has) sprintf('<b>%s</b> %s', r$value, r$unit) else na_value()
+    label <- it$label
+    if (has && has_val(other_year) && !identical(as.integer(r$year), as.integer(other_year))) {
+      label <- sprintf('%s <span class="grey" style="font-size:6.4pt">(%s)</span>', label, r$year)
+    }
+    row <- sprintf("nx-r%d", i)
     sprintf(
-      '<div class="wu"><b>%s</b> <span class="u">USD</span><br>generated for each cubic meter of water withdrawn (%s)</div>
-       <table style="margin-top:3mm"><tr>
-         <td style="width:15mm" class="mid">%s</td>
-         <td class="mid">%s%s</td>
-       </tr></table>',
-      txt(b$display$value), b$display$year, icon_img("water-use-efficiency.png", "11mm"),
-      cmp_times(b$compare$world), cmp_times(b$compare$sub_region)
+      '<div class="nx-c1 %4$s">%1$s<span>%2$s</span></div><div class="nx-c2 %4$s"><div class="nx-tv">%3$s</div></div><div class="nx-c3 %4$s">%5$s</div>',
+      icon_img(it$icon, "4.2mm", "nx-ri"), label, value, row,
+      if (has) chip_html(r$change, r$trend) else ""
     )
-  }, height = H$water_eff),
-  src("outcome1.p5")
+  }, character(1))
+  sprintf('<div><div class="nx-gl">%s</div><div class="nx-grp">%s</div>%s</div>',
+          title, paste(cells, collapse = ""), status_badge(b))
+}
+
+cat_html(
+  '<div class="nx-o2"><div class="nx-o2t">',
+  sprintf('<b class="nx-lab">Other primary sectors.</b> Production volume%s and change since %s',
+          if (has_val(other_year)) paste(" in", other_year) else "", BASELINE_YEAR),
+  '</div><div class="nx-o2g">',
+  group_box(o1_fish, "Fisheries and aquaculture", list(
+    list(key = "capture", label = "Capture", icon = "capture.svg"),
+    list(key = "aquaculture", label = "Aquaculture", icon = "aquaculture.svg")
+  )),
+  group_box(o1_forest, "Forestry", list(
+    list(key = "roundwood", label = "Roundwood", icon = "roundwood.svg"),
+    list(key = "planted_forest", label = "Planted forest", icon = "planted-forest.svg")
+  )),
+  '</div></div>'
+)
+```
+
+```{r o1-inputs, results='asis'}
+# D. Inputs and water (D1, D2, D3)
+fert <- paste0(
+  '<div class="nx-in"><div class="nx-it"><span>Fertilizer use<small>kg per hectare of cropland, by nutrient</small></span></div>',
+  show_block(get_block("outcome1.d_fert"), "Fertilizer use", function(b) {
+    fert_lines_svg(b$values$nutrients, b$display$nutrients)
+  }, height = H$o1_input),
+  '</div>'
 )
 
-cat_html('<table class="bot" style="margin-top:2mm"><tr><td>', p4_html, '</td><td>', p5_html, '</td></tr></table>')
+pest <- paste0(
+  '<div class="nx-in"><div class="nx-it"><span>Pesticide use<small>kg per hectare of cropland</small></span></div>',
+  show_block(get_block("outcome1.d_pest"), "Pesticide use", function(b) {
+    ts <- b$values$time_series
+    pest_bars_svg(ts$year, ts$value, fmt_num(ts$value[1], 1), b$display$value)
+  }, height = H$o1_input),
+  '</div>'
+)
+
+w_share <- get_block("outcome1.d_water_share")
+w_eff <- get_block("outcome1.d_water_eff")
+share_html <- if (is_shown(w_share)) {
+  sprintf('<b>%s</b><span>of total water withdrawal (%s)</span>', pct(txt(w_share$display$value)), w_share$display$year)
+} else {
+  sprintf('<b>%s</b><span>agricultural share of total water withdrawal</span>', na_value())
+}
+eff_html <- if (is_shown(w_eff)) {
+  sprintf('<b>%s%s <i>USD</i></b><span>generated for each cubic meter of water withdrawn (%s)</span>',
+          icon_img("water-drop.png", "6mm", "nx-ii"), txt(w_eff$display$value), w_eff$display$year)
+} else {
+  sprintf('<b>%s%s</b><span>water use efficiency in agriculture</span>', icon_img("water-drop.png", "6mm", "nx-ii"), na_value())
+}
+water <- sprintf(
+  '<div class="nx-in nx-wt"><div class="nx-it"><span>Water in agriculture</span></div><div class="nx-wc"><div class="nx-w1">%s%s</div><div class="nx-w1 nx-w1b">%s%s</div></div></div>',
+  share_html, status_badge(w_share), eff_html, status_badge(w_eff)
+)
+
+cat_html(
+  '<div class="nx-o2"><div class="nx-o2t"><b class="nx-lab">Inputs and water.</b> The intensity of input and water use shapes production costs and environmental pressure</div>',
+  '<div class="nx-ing">', fert, pest, water, '</div></div>'
+)
 ```
 
 ```{r o1-close, results='asis'}
-cat_html(page_close(PAGE_NOTES$o1, "L"))
+cat_html(page_close(side = "L", footer = FALSE))
 ```
 
 <!-- =====================================================================
@@ -994,6 +1105,27 @@ for (o in names(ANNEX_GROUPS)) {
   }
 }
 
+# Notes by outcome, printed after the sources (Outcome 1 has no notes on its
+# page, rule R6)
+o1_region <- NA
+for (p in c("outcome1.b_crops", "outcome1.b_livestock")) {
+  b <- get_block(p)
+  if (!has_val(o1_region) && is_shown(b) && has_val(b$display$region_name)) o1_region <- b$display$region_name
+}
+ANNEX_NOTES <- list(
+  outcome1 = c(
+    sprintf("Changes are point to point from %s to the latest year with data. Stable means within plus or minus %s%%.", BASELINE_YEAR, STABLE_BAND),
+    if (has_val(o1_region)) sprintf("The yield comparison uses the aggregate of %s. The line of each product runs from the lowest to the highest value of the countries of %s in the same year.", o1_region, o1_region),
+    "Livestock yield is carcass weight per animal. For eggs it is kg per hen per year. Chicken meat value is paired with poultry meat yield, and sheep meat value with sheep and goat meat yield.",
+    "Fertilizer nutrients: N nitrogen, P<sub>2</sub>O<sub>5</sub> phosphate, K<sub>2</sub>O potash.",
+    "Other is the part of the sector total not covered by the groups shown (groups below 1% of the total are included in it). In livestock it includes milk."
+  )
+)
+notes_html <- paste(vapply(names(ANNEX_NOTES), function(o) {
+  sprintf('<p style="font-size:7.4pt;margin:2mm 0 1mm"><b>%s</b></p><ul class="refs">%s</ul>',
+          ANNEX_GROUPS[[o]]$name, paste(sprintf("<li>%s</li>", ANNEX_NOTES[[o]]), collapse = ""))
+}, character(1)), collapse = "")
+
 refs <- vapply(unique(used_sources), function(code) {
   info <- source_info(code)
   sprintf("<li><b>%s</b>: %s</li>", info$abbr, if (is.na(info$full)) "" else info$full)
@@ -1007,6 +1139,8 @@ cat_html(
   paste(body, collapse = ""), '</table>',
   sec("Sources"),
   sprintf('<ul class="refs">%s</ul>', paste(refs, collapse = "")),
+  sec("Notes"),
+  notes_html,
   page_close_plain()
 )
 ```

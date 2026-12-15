@@ -1,42 +1,59 @@
 # =============================================================================
-# AFS Data Platform: main workflow
+# General Factsheet: main workflow
 # =============================================================================
 #
-# Open afsdp_template.Rproj first, so that the working directory is the
-# project folder and all paths below work.
+# Open afsdp-factsheet-general.Rproj first, so that the working directory is
+# the project folder and all paths below work.
 #
-# Each step is a separate script in R/. Ctrl + click (Cmd + click on Mac) on a
-# file name to open it. The settings (country code, sub-indicators, ...) are
-# at the top of each script.
+# Source this file (Ctrl + Shift + S) to run the whole workflow: extract,
+# transform, render. The download (Step 1) is inside if (FALSE) and is NOT run:
+# run it by hand (select the line, Ctrl + Enter) when you want the latest data.
 #
-# Run the steps one by one (Ctrl + Enter). You do not need to run Step 1 and
-# Step 2 every time: once you have an .rds extract, start from Step 3.
+# Each step is a separate script in R/. The settings (countries, years, ...)
+# are at the top of each script.
 # =============================================================================
 
 library(tidyverse)
 
+t0 <- Sys.time()
 
-# ---- Step 1. Download -------------------------------------------------------
+run_step <- function(title, file) {
+  message("\n==== ", title, " (", file, ") ====")
+  t <- Sys.time()
+  sys.source(file, envir = new.env())
+  message("     done in ", format(round(Sys.time() - t, 1)))
+}
+
+
+# ---- Step 1. Download (not run) ---------------------------------------------
 # Downloads the database and the reference tables into data/0_downloaded/.
-# Run once, then only when you want the latest data (files are overwritten).
+# Only when you want the latest data: files are overwritten.
 
-sys.source("R/0-Download_DB.R", envir = new.env())
-
-
-# ---- Step 2. Extract (ETL) --------------------------------------------------
-# Takes the data of one country, its regions and the World, and saves it as
-# data/1_raw/afsdb-<iso3c>.rds.
-# Change the country code at the top of the script.
-
-sys.source("R/1-ETL.R", envir = new.env())
+if (FALSE) {
+  run_step("Step 1. Download", "R/0-Download_DB.R")
+}
 
 
-# ---- Step 3. Analyse --------------------------------------------------------
-# Loads the .rds extract and draws an example chart in output/.
+# ---- Step 2. Extract --------------------------------------------------------
+# All countries and regions -> data/1_raw/db-general_factsheet.rds
 
-sys.source("R/2-Analysis.R", envir = new.env())
+run_step("Step 2. Extract", "R/1-Extract-general_factsheet.R")
 
 
-# ---- Your own steps ---------------------------------------------------------
-# Add your own scripts here, for example:
-# sys.source("R/3-My_report_tables.R", envir = new.env())
+# ---- Step 3. Transform ------------------------------------------------------
+# Factsheet content, country by country
+#   -> data/2_processed/db-general_factsheet-countries.rds
+#   -> data/2_processed/status_overview.csv
+# Set `countries` at the top of the script to compute only some countries.
+
+run_step("Step 3. Transform", "R/2-Transform-country.R")
+
+
+# ---- Step 4. Render ---------------------------------------------------------
+# One HTML factsheet per country -> output/general_factsheet_report/<iso3c>.html
+# Set `countries` at the top of the script to render only some countries.
+
+run_step("Step 4. Render", "R/3-Render-report.R")
+
+
+message("\nAll steps done in ", format(round(Sys.time() - t0, 1)))

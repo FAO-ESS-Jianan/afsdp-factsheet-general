@@ -40,14 +40,6 @@ icon_img <- function(name, height = "8mm", class = "") {
   sprintf('<img class="ic %s" src="%s/%s" style="height:%s" alt="">', class, ICONS_DIR, name, height)
 }
 
-# Ranked products: medal 1, 2, 3 for the position of the product in the
-# country (assets/icons/rank-1.svg ...). With show = FALSE (fishery) or after
-# position 3, an empty slot of the same height keeps the rows aligned.
-ranking_icon_html <- function(position, show = TRUE) {
-  if (!show || is.na(position) || position > 3) return('<div class="ic-slot"></div>')
-  icon_img(sprintf("rank-%d.svg", position), "8mm")
-}
-
 #' "1 in N" pictogram: one highlighted person and N-1 muted ones (max 10)
 people_icons <- function(n_total, height = "5mm", display_max = 10) {
   n_total <- max(1, min(round(n_total), display_max))
@@ -84,19 +76,26 @@ masthead <- function() {
 #' @param strong color of the big numbers (--k), default the accent
 #' @param band   text of the vertical band, NULL for none
 #' @param side   "L" (band on the left), "R" (band on the right) or "N" (none)
-page_open <- function(color, title, intro, band = NULL, side = "L", strong = color) {
+#' @param class  extra class of the page (e.g. "o1", for CSS of that page only)
+page_open <- function(color, title, intro, band = NULL, side = "L", strong = color, class = "") {
   band_html <- if (is.null(band)) "" else
     sprintf('<div class="band %s"><span>%s</span></div>', if (side == "R") "right" else "left", band)
   sprintf(
-    '<div class="page" style="--c:%s;--k:%s">%s%s
+    '<div class="page %s" style="--c:%s;--k:%s">%s%s
       <div class="sheet pad%s">
       <h1>%s &nbsp;|&nbsp; <b>%s</b></h1>
       <p class="intro">%s</p>',
-    color, strong, masthead(), band_html, side, title, REPORT_COUNTRY_NAME, intro
+    class, color, strong, masthead(), band_html, side, title, REPORT_COUNTRY_NAME, intro
   )
 }
 
-page_close <- function(notes = NULL, side = "L") {
+#' Close a page
+#' @param footer FALSE: no sources and notes on the page (they go to the annex)
+page_close <- function(notes = NULL, side = "L", footer = TRUE) {
+  if (!footer) {
+    .page_refs$items <- character()
+    return('</div></div>')
+  }
   paste0('</div>', page_footer(notes, side), '</div>')
 }
 
@@ -317,4 +316,139 @@ donut_svg <- function(shares, colors, center_label, center_value, center_color =
     '<svg viewBox="0 0 150 150" class="donut" xmlns="http://www.w3.org/2000/svg">%s<text x="75" y="70" font-size="9" text-anchor="middle" fill="#404040">%s</text><text x="75" y="86" font-size="14" font-weight="900" text-anchor="middle" fill="%s">%s</text></svg>',
     paste(segs, collapse = ""), center_label, center_color, center_value
   )
+}
+
+
+# ---- Outcome 1 (input/template/General_Outcome1_ASM_14_24_26.html) -----------
+# Builders for the "nx-" components of the Outcome 1 page. Numbers come
+# formatted from the transform step (R/2-transform/outcome1.R).
+
+O1_COLOR <- "#59C1C4"
+
+#' "No data available" in place of a number
+na_value <- function(text = "No data available") sprintf('<span class="nx-na">%s</span>', text)
+
+#' Change with its sign (rule R3): "▲ +10%", "● 0%", "▼ −3%"
+#' @param change formatted change ("+10%"), or NULL for the sign only
+#' @param trend  "up", "down" or "stable"
+chip_html <- function(change, trend) {
+  if (!has_val(trend)) return("")
+  cls <- c(up = "nx-up", down = "nx-dn", stable = "nx-st")[[trend]]
+  sym <- c(up = "&#9650;", down = "&#9660;", stable = "&#9679;")[[trend]]
+  text <- if (has_val(change)) paste0(" ", sub("^-", "&minus;", change)) else ""
+  sprintf('<span class="nx-chip %s">%s%s</span>', cls, sym, text)
+}
+
+#' KPI line: drop lines, line and open dots, then the first and last year
+kpi_spark_svg <- function(years, values, color = O1_COLOR) {
+  ok <- !is.na(values)
+  years <- years[ok]; values <- values[ok]
+  n <- length(values)
+  if (n < 2) return("")
+  x <- 8 + (years - min(years)) / max(1, diff(range(years))) * 184
+  rng <- diff(range(values))
+  y <- if (rng == 0) rep(30, n) else 50 - (values - min(values)) / rng * 40
+  sprintf(
+    '<div class="nx-ksp"><svg viewBox="0 0 200 64" width="100%%" xmlns="http://www.w3.org/2000/svg">%s<polyline points="%s" fill="none" stroke="%s" stroke-width="2.4" stroke-linejoin="round"/>%s</svg></div><div class="nx-kyr"><span>%s</span><span>%s</span></div>',
+    paste(sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="62" stroke="#BFC5C9" stroke-width="1" stroke-dasharray="2,2"/>', x, y, x), collapse = ""),
+    paste(sprintf("%.1f,%.1f", x, y), collapse = " "), color,
+    paste(sprintf('<circle cx="%.1f" cy="%.1f" r="2.6" fill="#fff" stroke="%s" stroke-width="1.6"/>', x, y, color), collapse = ""),
+    min(years), max(years)
+  )
+}
+
+#' Yield strip (rule R2): country marker, region marker, real values as labels
+#' @param r one row of display$rows (pos_country, pos_region, yield, region_yield)
+yield_strip_html <- function(r) {
+  pct <- function(p) sprintf("%.1f%%", p)
+  region <- if (has_val(r$pos_region) && has_val(r$region_yield)) {
+    c(sprintf('<div class="nx-dot nx-dr" style="left:%s"></div>', pct(r$pos_region)),
+      sprintf('<div class="nx-lm" style="left:clamp(9%%,%s,91%%)">%s</div>', pct(r$pos_region), r$region_yield))
+  } else c("", "")
+  sprintf(
+    '<div class="nx-strip"><div class="nx-ln"></div>%s<div class="nx-dot" style="left:%s"></div><div class="nx-lc" style="left:clamp(9%%,%s,91%%)">%s</div>%s</div>',
+    region[1], pct(r$pos_country), pct(r$pos_country), r$yield, region[2]
+  )
+}
+
+#' Move label positions apart so that they are at least `gap` units apart
+spread_labels <- function(y, gap) {
+  if (length(y) < 2) return(y)
+  o <- order(y)
+  ys <- y[o]
+  for (i in seq_along(ys)[-1]) ys[i] <- max(ys[i], ys[i - 1] + gap)
+  y[o] <- ys
+  y
+}
+
+#' Fertilizer lines (D1): axis from zero, 2015 value small and grey on the
+#' left, latest value bold with its nutrient on the right (rule R5)
+#' @param nutrients values$nutrients of outcome1.d_fert
+#' @param labels    display$nutrients of outcome1.d_fert (formatted values)
+fert_lines_svg <- function(nutrients, labels) {
+  colors <- c(N = "#1F7F84", P = O1_COLOR, K = "#8FA0AB")
+  svg_label <- c(N = "N", P = "P\u2082O\u2085", K = "K\u2082O")
+  yrs <- unlist(lapply(nutrients, function(n) n$series$year))
+  y_max <- max(unlist(lapply(nutrients, function(n) n$series$value)), na.rm = TRUE)
+  if (!is.finite(y_max) || y_max <= 0) y_max <- 1
+  x0 <- 24; x1 <- 180; top <- 13; bottom <- 97
+  x_at <- function(y) if (max(yrs) == min(yrs)) (x0 + x1) / 2 else x0 + (y - min(yrs)) / (max(yrs) - min(yrs)) * (x1 - x0)
+  y_at <- function(v) bottom - v / y_max * (bottom - top)
+
+  lines <- vapply(names(nutrients), function(k) {
+    s <- nutrients[[k]]$series
+    xs <- x_at(s$year); ys <- y_at(s$value)
+    sprintf(
+      '<polyline points="%s" fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="%.1f" cy="%.1f" r="2" fill="%s"/><circle cx="%.1f" cy="%.1f" r="3" fill="%s" stroke="#fff" stroke-width="1"/>',
+      paste(sprintf("%.1f,%.1f", xs, ys), collapse = " "), colors[[k]],
+      xs[1], ys[1], colors[[k]], xs[length(xs)], ys[length(ys)], colors[[k]]
+    )
+  }, character(1))
+
+  keys <- names(nutrients)
+  y_first <- spread_labels(vapply(keys, function(k) y_at(nutrients[[k]]$first_value), numeric(1)) + 2.6, 8)
+  y_last  <- spread_labels(vapply(keys, function(k) y_at(nutrients[[k]]$latest_value), numeric(1)) + 3.6, 10)
+  # keep the labels above the year row
+  y_first <- y_first - max(0, max(y_first) - 100)
+  y_last  <- y_last  - max(0, max(y_last) - 101)
+  text <- paste0(
+    paste(sprintf('<text x="19" y="%.1f" text-anchor="end" font-size="7.6" fill="#8C8C8C">%s</text>',
+                  y_first, vapply(keys, function(k) labels[[k]]$first, character(1))), collapse = ""),
+    paste(sprintf('<text x="186" y="%.1f" font-size="10.5" font-weight="900" fill="#1F2F3A">%s<tspan font-size="7.6" font-weight="700" fill="%s" dx="3">%s</tspan></text>',
+                  y_last, vapply(keys, function(k) labels[[k]]$latest, character(1)),
+                  colors[keys], svg_label[keys]), collapse = "")
+  )
+  years_txt <- sprintf('<text x="%.1f" y="113" text-anchor="middle" font-size="7.2" fill="#A6A6A6">%s</text>',
+                       x_at(c(min(yrs), max(yrs))), c(min(yrs), max(yrs)))
+  if (min(yrs) == max(yrs)) years_txt <- years_txt[1]
+  sprintf('<svg class="nx-ch" viewBox="0 0 232 116" xmlns="http://www.w3.org/2000/svg"><line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#D9DEE2" stroke-width="1"/>%s%s%s</svg>',
+          x0, bottom, x1, bottom, paste(lines, collapse = ""), text, paste(years_txt, collapse = ""))
+}
+
+#' Pesticide bars (D2): bars from zero, last bar in the outcome colour, 2015
+#' value small and grey, latest value bold (rule R5)
+#' @param first_label,last_label formatted values of the first and last bar
+pest_bars_svg <- function(years, values, first_label, last_label,
+                          color = O1_COLOR, tint = "#BFE6E7") {
+  ok <- !is.na(values)
+  years <- years[ok]; values <- values[ok]
+  n <- length(values)
+  if (n == 0) return("")
+  left <- 6; right <- 172; base <- 102; top <- 16
+  slot <- (right - left) / n
+  bw <- min(11.3, slot * 0.68)
+  cx <- left + (seq_len(n) - 0.5) * slot
+  y_max <- max(values); if (y_max <= 0) y_max <- 1
+  h <- values / y_max * (base - top)
+  fill <- c(rep(tint, n - 1), color)
+  bars <- paste(sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1.5" fill="%s"/>',
+                        cx - bw / 2, base - h, bw, h, fill), collapse = "")
+  labels <- sprintf('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="10.5" font-weight="900" fill="#1F2F3A">%s</text>',
+                    cx[n], base - h[n] - 3.5, last_label)
+  if (n > 1) labels <- paste0(sprintf('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="7.6" fill="#8C8C8C">%s</text>',
+                                      cx[1], base - h[1] - 3, first_label), labels)
+  yrs <- sprintf('<text x="%.1f" y="113" text-anchor="middle" font-size="7.2" fill="#A6A6A6">%s</text>',
+                 cx[unique(c(1, n))], years[unique(c(1, n))])
+  sprintf('<svg class="nx-ch" viewBox="0 0 178 116" xmlns="http://www.w3.org/2000/svg">%s%s<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#D9DEE2" stroke-width="1"/>%s</svg>',
+          bars, labels, left, base, right, base, paste(yrs, collapse = ""))
 }
