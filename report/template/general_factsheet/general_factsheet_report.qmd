@@ -125,7 +125,8 @@ H <- list(
      PAGE 1 — OUTCOME 1 · Pre- and post-production
      Design: input/template/General_Outcome1_ASM_14_24_26.html
      Spec:   input/template/2_Outcome1_target_design_and_spec.pdf
-     No sources or notes on this page (rule R6): they are in the annex.
+     A source line, linked to the AFS Data Platform, under each section
+     (A to D); no footer: the full references and notes are in the annex.
      ===================================================================== -->
 
 ```{r o1-open, results='asis'}
@@ -169,7 +170,8 @@ cat_html(
            "in value added per worker", "constant 2015 US$"),
   kpi_card("outcome1.a3", "food, beverage and tobacco manufacturing adds",
            "in value added", "constant 2015 USD"),
-  '</div>'
+  '</div>',
+  src("outcome1.a1", "outcome1.a2", "outcome1.a3")
 )
 ```
 
@@ -225,7 +227,8 @@ cat_html(
     '<div class="nx-leg"><span class="nx-kd"></span> %s &nbsp; <span class="nx-kd nx-kr"></span> %s &nbsp;&middot;&nbsp; Yield change: %s increase &nbsp;%s stable (&plusmn;%s%%) &nbsp;%s decrease</div>',
     REPORT_COUNTRY_NAME, if (has_val(region_name)) region_name else "Region",
     chip_html(NULL, "up"), chip_html(NULL, "stable"), STABLE_BAND, chip_html(NULL, "down")
-  )
+  ),
+  src("outcome1.b_crops", "outcome1.b_livestock")
 )
 ```
 
@@ -281,7 +284,7 @@ cat_html(
     list(key = "roundwood", label = "Roundwood", icon = "roundwood.svg"),
     list(key = "planted_forest", label = "Planted forest", icon = "planted-forest.svg")
   )),
-  '</div></div>'
+  '</div>', src("outcome1.c_fish", "outcome1.c_forest"), '</div>'
 )
 ```
 
@@ -324,7 +327,9 @@ water <- sprintf(
 
 cat_html(
   '<div class="nx-o2"><div class="nx-o2t"><b class="nx-lab">Inputs and water.</b> The intensity of input and water use shapes production costs and environmental pressure</div>',
-  '<div class="nx-ing">', fert, pest, water, '</div></div>'
+  '<div class="nx-ing">', fert, pest, water, '</div>',
+  src("outcome1.d_fert", "outcome1.d_pest", "outcome1.d_water_share", "outcome1.d_water_eff"),
+  '</div>'
 )
 ```
 
@@ -336,8 +341,9 @@ cat_html(page_close(side = "L", footer = FALSE))
      PAGE 2 — OUTCOME 2 · Food, nutrition and health
      Design: input/template/General_Outcome2_12_14_26_ASM.html
      Spec:   input/template/2_Outcome2_target_design_and_spec.pdf
-     No sources, notes or change chips on this page (rules R7, G9): the
-     sources and notes are in the annex.
+     No change chips on this page (rule G9). A source line, linked to the
+     AFS Data Platform, under each section (A to D); no footer: the full
+     references and notes are in the annex.
      ===================================================================== -->
 
 ```{r o2-open, results='asis'}
@@ -415,7 +421,8 @@ cat_html(
   '<div class="o2-mid">', a1_html, status_badge(a1), '</div>',
   '<div>', a2_html, status_badge(a2), '</div>',
   '<div>', a3_html, status_badge(a3), '</div>',
-  '</div>'
+  '</div>',
+  src("outcome2.a1", "outcome2.a2", "outcome2.a3")
 )
 ```
 
@@ -504,7 +511,8 @@ cat_html(
   '<div class="o2-halves">',
   '<div class="o2-half"><div class="o2-gt">Food supply and diet quality</div>', b1_html, b2_html, b3_html, '</div>',
   '<div class="o2-half o2-cost"><div class="o2-gt">Cost and affordability of a healthy diet</div>', b4_html, '<div class="o2-sep"></div>', b5_html, '</div>',
-  '</div>'
+  '</div>',
+  src("outcome2.b1", "outcome2.b2", "outcome2.b3", "outcome2.b4", "outcome2.b5")
 )
 ```
 
@@ -559,7 +567,8 @@ cat_html(
   sprintf('<div class="o2-gt o2-ct">Children under five years%s</div>', if (is_shown(c3)) o2_year(c3$display$year) else ""),
   sprintf('<div class="o2-rgs">%s</div>', paste(ring_html, collapse = "")),
   status_badge(c3),
-  '</div></div>'
+  '</div></div>',
+  src("outcome2.c1", "outcome2.c2", "outcome2.c3")
 )
 ```
 
@@ -589,7 +598,7 @@ d2_html <- sprintf(
   status_badge(d2)
 )
 
-cat_html('<div class="o2-foot2">', d1_html, d2_html, '</div>')
+cat_html('<div class="o2-foot2">', d1_html, d2_html, '</div>', src("outcome2.d1", "outcome2.d2"))
 ```
 
 ```{r o2-close, results='asis'}
