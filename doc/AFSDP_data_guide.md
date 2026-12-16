@@ -1,5 +1,10 @@
 # AFS Data Platform — Data Specialist Guide
 
+> **About this document in this project.** This is the guide of the AFS DP data specialist template (`afsdp_template`), the starting point of the General Factsheet project. It is kept here as the reference for the **data**: the four downloaded files, the three keys, the columns, the M49 geography and the pitfalls (Sections 0 and 5 above all). The workflow it describes (`R/1-ETL.R` for one country, `R/2-Analysis.R` for one chart) still works in this project, but the factsheet uses its own steps: see the [README](../README.md). Differences to keep in mind:
+>
+> - The project file is `afsdp-factsheet-general.Rproj`, not `afsdp_template.Rproj`.
+> - The factsheet extract is made by `R/1-Extract-general_factsheet.R`: **all FAO member nations and all M49 regions**, not one country, saved as `data/1_raw/db-general_factsheet.rds` (the data table is `country_data`, not `stg_df`). Regional rows without an M49 code (World Bank `WLD`, `LCN`, ...) are **not** extracted.
+
 This guide is for **Data Specialists** who use data from the AFS Data Platform (AFS DP) to build country-level FAO CCA reports. It shows you how to download the database, extract the part you need, and start your analysis in R.
 
 It covers three things:
