@@ -23,7 +23,7 @@ It is written for the people who maintain the factsheet and for AI assistants th
    Also in `input/template/`: the requested changes by outcome (`Modification_by_outcome_*.xlsx`), the notes for the annex (`Notes_for_annex_*.docx`) and the 2030 targets and benchmarks (`TableA1_benchmarks_update_11_25_26.xlsx`). The date in each file name is its version; the latest one is the one in force.
 4. **Built on the AFS DP template.** The code started from the AFS DP data specialist template (download, extract, analyse in R). Its guide to the data is kept in [doc/AFSDP_data_guide.md](doc/AFSDP_data_guide.md).
 
-**Status (December 2026).** Outcomes 1 to 4 follow their updated designs. The cross-cutting page is computed and rendered; its new design of 15 December 2026 is in `input/template/` and still to be applied.
+**Status (December 2026).** All pages (Outcomes 1 to 4 and the cross-cutting page) follow their updated designs of December 2026.
 
 ---
 
@@ -99,7 +99,7 @@ The transform turns the data of each country into **blocks**, one per element of
 | `R/2-transform/outcome2.R` | 2. Food, nutrition and health | `a1`–`a3` hunger and food insecurity; `b1`–`b5` food supply and diets; `c1`–`c3` nutrition; `d1`, `d2` safe water and food waste |
 | `R/2-transform/outcome3.R` | 3. Environment and natural resources | `a1_2` agricultural land and its categories, `a3` land trend; `b1` forest, `b2`, `b3` key biodiversity areas, `b4` fish stocks; `c1` nutrient use efficiency, `c2`, `c3` water stress; `d1` emissions, `d2` by component, `d3` emissions intensity |
 | `R/2-transform/outcome4.R` | 4. Livelihoods, poverty and inequality | `a1`–`a4` employment (agrifood systems, structure, agriculture, informal); `b1`, `b2` women, men and young people in agriculture; `c1` poverty, `c2` gender income gap, `c3` Gini; `d1` holdings by size, `d2`–`d5` electricity, farm infrastructure, health services, schooling; `e1`–`e3` social protection and remittances |
-| `R/2-transform/outcome_cross.R` | Cross-cutting | `s*` socio-economic profile tiles; `p*` resilience and means of implementation |
+| `R/2-transform/outcome_cross.R` | Cross-cutting: Outcomes 5 and 6, trade, socio-economic indicators | `a1`–`a3` resilience (food price anomalies, dietary sourcing flexibility, disaster loss); `b1`–`b6` means of implementation (orientation index, governance, financial and digital services); `c1`, `c3`–`c5` food trade; `d1`–`d10` socio-economic indicators |
 | `R/2-transform/targets.R` | — | 2030 targets (same for every country), from Table A1 |
 | `R/2-transform/links.R` | — | Links from each block to its indicators on the AFS Data Platform |
 | `R/2-transform/utils.R` | — | Shared helpers, the block structure and the status values |

@@ -11,7 +11,9 @@
 #         Outcome 3 from input/template/General_Outcome3_ASM_12_15_26.html
 #         (spec: input/template/2_Outcome3_target_design_and_spec.pdf),
 #         Outcome 4 from input/template/General_Outcome4_ASM_12_15_26.html
-#         (spec: input/template/2_Outcome4_target_design_and_spec.pdf)
+#         (spec: input/template/2_Outcome4_target_design_and_spec.pdf),
+#         cross-cutting page from input/template/General_CrossCutting_ASM_12_15_26.html
+#         (spec: input/template/2_CrossCutting_target_design_and_spec.pdf)
 # Data    data/2_processed/db-general_factsheet-countries.rds
 #         (made by R/2-Transform-country.R)
 # Sources input/factsheet_sources.csv (by afs_source_code): short name under
@@ -24,7 +26,9 @@
 #         placeholders. Outcome 2: men, women, water-drop-o2 (SCOPE set) and
 #         food-waste (Phosphor placeholder). Outcome 3: water-stress and
 #         water-withdrawal (the two icons of its design). Outcome 4: women
-#         and men-o4 (the sex symbols of its design).
+#         and men-o4 (the sex symbols of its design). Cross-cutting:
+#         inflation, food-exports and food-imports are Phosphor placeholders
+#         of its design (open point 10).
 #
 # Render one country (from the project folder):
 #   quarto render report/template/general_factsheet/general_factsheet_report.qmd -P iso3c:CHL
@@ -101,11 +105,6 @@ pct <- function(x) if (identical(x, NA_HTML)) x else paste0(x, "%")
 BASELINE_YEAR <- 2015
 STABLE_BAND <- 2
 
-# Notes printed in the footer of each page (Outcomes 1 to 4 have none on the
-# page: their notes are in the annex, see ANNEX_NOTES)
-PAGE_NOTES <- list(
-  oc = "Socio-economic tiles show the latest available value; a tile with another year says so in its label. Food price inflation is the mean of the 12 monthly values; incomplete years are left out."
-)
 
 # Height (mm) of each block when it has data. A block with no data shows a
 # dashed box of the same height, so the pages keep their layout and stay full.
@@ -114,9 +113,9 @@ H <- list(
   # Outcome 1: KPI line, sector panel, input charts
   o1_spark = 21, o1_sector = 52, o1_input = 40,
   # Outcome 3: land box, nutrient bars, emission charts
-  o3_land = 42, o3_nut = 22, o3_emi = 36,
-  # Cross-cutting
-  food_price = 37, kv = 12, expenditure = 40, orientation = 39
+  o3_land = 42, o3_nut = 22, o3_emi = 36
+  # Outcome 4 and cross-cutting: none (every element keeps its place with
+  # "No data available")
 )
 ```
 
@@ -1115,167 +1114,220 @@ cat_html(page_close(side = "R", footer = FALSE))
 
 <!-- =====================================================================
      PAGE 5 — Cross-cutting areas of agrifood systems
+     Design: input/template/General_CrossCutting_ASM_12_15_26.html
+     Spec:   input/template/2_CrossCutting_target_design_and_spec.pdf
+     Left: Outcome 5, Outcome 6 and Trade; right: socio-economic indicators.
+     Classes "oc-" (the design's "nx-", renamed so that they do not mix with
+     Outcome 1). Every element keeps its place; without data it says "No data
+     available". Neutral page: no region or World, no trend. One source line
+     for the whole page, at the bottom (the page is full).
      ===================================================================== -->
 
 ```{r cross-open, results='asis'}
 cat_html(page_open(
   "#6F8FAF", "Cross-cutting areas of agrifood systems",
-  "Socio-economic indicators provide the structural context in which agrifood systems operate, shaping food demand, production patterns, livelihoods and the capacity to manage risks and shocks.",
-  side = "N"
+  "This page covers two outcomes that cut across agrifood systems: their resilience to shocks and stresses, and the means of implementation that enable their transformation. Socio-economic indicators complete the page with the context in which agrifood systems operate.",
+  side = "N", class = "oc"
 ))
+oc_year <- function(y) if (has_val(y)) sprintf(' <span class="oc-y">(%s)</span>', y) else ""
+oc_shown <- function(b) is_shown(b) && has_number(b)
+oc_band <- function(text, color, style = "") sprintf('<div class="oc-band" style="background:%s%s">%s</div>', color, style, text)
+oc_intro <- function(text, color) sprintf('<p class="intro oc-in" style="border-left-color:%s">%s</p>', color, text)
 ```
 
-```{r cross-profile, results='asis'}
-# Each tile shows its latest year; the banner shows the most common one and
-# tiles with another year say so in their label.
-tiles <- list(
-  list(path = "outcomeC.s4",  part = NULL,      icon = "gdp-per-capita.png",   label = "GDP per capita",       unit = "USD PPP"),
-  list(path = "outcomeC.s2",  part = NULL,      icon = "gdp-growth.png",       label = "GDP growth",           unit = "%"),
-  list(path = "outcomeC.s23", part = NULL,      icon = "food-price.png",       label = "Food price inflation", unit = "%"),
-  list(path = "outcomeC.s15", part = NULL,      icon = "population.png",       label = "Population",           unit = "million"),
-  list(path = "outcomeC.s16", part = NULL,      icon = "rural-population.png", label = "Rural population",     unit = "% of total"),
-  list(path = "outcomeC.s17", part = NULL,      icon = "young-population.png", label = "Young population",     unit = "% of total"),
-  list(path = "outcomeC.s9",  part = "exports", icon = "exports.png",          label = "Food exports",         unit = "% of total"),
-  list(path = "outcomeC.s9",  part = "imports", icon = "imports.png",          label = "Food imports",         unit = "% of total"),
-  list(path = "outcomeC.s10", part = NULL,      icon = "aff-value.png",        label = "AFF value added",      unit = "USD million")
+```{r cross-o5, results='asis'}
+# A. Outcome 5. Increased resilience (A1, A2, A3)
+a1 <- get_block("outcomeC.a1")
+anomaly_colors <- c(normal = "#F3C9CB", moderate = "#E47176", abnormal = "#A8262A")
+a1_html <- paste0(
+  sprintf('<div class="oc-tx"><b>Indicator of food price anomalies</b>%s</div>',
+          if (is_shown(a1)) sprintf(' <span class="oc-y">(%s to %s)</span>', a1$display$from, a1$display$year) else ""),
+  if (is_shown(a1)) oc_anomaly_svg(a1$values$bars, anomaly_colors) else sprintf('<div class="oc-nd">%s</div>', na_value()),
+  '<div class="oc-lg oc-lgb"><span><u style="background:#F3C9CB"></u>Normal, below 0.5</span><span><u style="background:#E47176"></u>Moderately high, 0.5 to below 1</span><span><u style="background:#A8262A"></u>Abnormally high, 1 or more</span></div>',
+  status_badge(a1)
 )
 
-tile_display <- function(t) {
-  b <- get_block(t$path)
-  if (!is_shown(b)) return(NULL)
-  if (is.null(t$part)) b$display else b$display[[t$part]]
+a2 <- get_block("outcomeC.a2")
+a2_html <- paste0(
+  sprintf('<div class="oc-tx"><b>Dietary sourcing flexibility index</b>%s</div>', if (oc_shown(a2)) oc_year(a2$display$year) else ""),
+  if (oc_shown(a2)) {
+    pos <- max(0, min(100, a2$values$latest_value * 100))
+    sprintf('<div class="oc-ds"><div class="oc-dl"></div><i style="left:%.1f%%"></i><b style="left:%.1f%%">%s</b></div><div class="oc-de"><span><b>0</b>food comes from<br>a single source</span><span class="r"><b>1</b>food comes from<br>many different sources</span></div>',
+            pos, pos, a2$display$value)
+  } else sprintf('<div class="oc-nd">%s</div>', na_value()),
+  '<div class="oc-msg">More sources of food (domestic production, imports from different partners, stocks) make it <b>easier to offset a shock</b> to one of them.</div>',
+  status_badge(a2)
+)
+
+a3 <- get_block("outcomeC.a3")
+a3_html <- sprintf(
+  '<div class="c"><div class="oc-tx oc-sm"><b>Direct agricultural loss</b> attributed to disasters, latest year reported%s</div>%s%s</div>',
+  if (oc_shown(a3)) oc_year(a3$display$year) else "",
+  if (oc_shown(a3)) sprintf('<div class="oc-v3">%s <small>%s</small></div>', a3$display$value, a3$display$unit)
+  else '<div class="oc-v3"><span class="nx-na">No data reported</span></div>',
+  status_badge(a3)
+)
+
+o5_html <- paste0(
+  '<div>', oc_band("OUTCOME 5. INCREASED RESILIENCE", OC_COLORS$o5[["band"]]),
+  oc_intro("Resilience is the capacity of agrifood systems to prevent, anticipate, absorb, adapt and transform in the face of shocks and stresses. The indicators available capture only part of it.", OC_COLORS$o5[["band"]]),
+  sprintf('<div class="oc-res" style="--k:%s;--n:%s">', OC_COLORS$o5[["num"]], OC_COLORS$o5[["name"]]),
+  '<div>', a1_html, '</div>',
+  '<div>', a2_html, '<div class="oc-hr"></div>', a3_html, '</div>',
+  '</div></div>'
+)
+```
+
+```{r cross-o6, results='asis'}
+# B. Outcome 6. Better means of implementation (B1 to B6)
+
+#' One index column: title, value, scale line, note (rule R6)
+index_col <- function(b, title, scale_html, note) {
+  paste0(
+    sprintf('<div><div class="oc-tx">%s%s</div>', title, if (oc_shown(b)) oc_year(b$display$year) else ""),
+    if (oc_shown(b)) sprintf('<b class="oc-h2">%s</b>%s', txt(b$display$value), scale_html(b))
+    else sprintf('<b class="oc-h2">%s</b>', na_value()),
+    note(b), status_badge(b), '</div>'
+  )
 }
-tile_years <- vapply(tiles, function(t) {
-  d <- tile_display(t)
-  if (is.null(d) || !has_val(d$value)) NA_character_ else d$year
-}, character(1))
-profile_year <- if (all(is.na(tile_years))) NA else names(which.max(table(tile_years)))
+scale_line <- function(value, max, right, mark = NULL) {
+  sprintf('<div class="oc-gs"><div class="oc-gl"></div>%s<i style="left:%.1f%%"></i></div>',
+          if (is.null(mark)) "" else sprintf('<u style="left:%.1f%%"></u>', mark / max * 100),
+          max(0, min(100, value / max * 100)))
+}
 
-tile_html <- vapply(seq_along(tiles), function(i) {
-  t <- tiles[[i]]
-  d <- tile_display(t)
-  label <- t$label
-  if (!is.na(tile_years[i]) && !identical(tile_years[i], profile_year)) label <- sprintf("%s (%s)", label, tile_years[i])
-  value <- if (is.null(d) || !has_val(d$value)) {
-    sprintf('%s <small>%s</small>', NA_HTML, status_inline(get_block(t$path)))
-  } else {
-    sprintf('%s <small>%s</small>', d$value, t$unit)
-  }
-  sprintf('<td style="width:33.3%%"><div class="tile"><table><tr><td style="width:12mm" class="mid">%s</td><td class="mid"><div class="l">%s</div><div class="v">%s</div></td></tr></table></div></td>',
-          icon_img(t$icon, "8.5mm"), label, value)
-}, character(1))
-rows <- split(tile_html, ceiling(seq_along(tile_html) / 3))
+b1 <- get_block("outcomeC.b1")
+b1_html <- index_col(b1, "<b>Agriculture orientation index</b> for government expenditures",
+  function(b) {
+    m <- b$values$scale_max
+    paste0(scale_line(b$values$latest_value, m, NULL, mark = 1),
+           # "1 equal shares" under the true position of 1 (rule R5)
+           sprintf('<div class="oc-ge oc-g3"><span>0</span><span class="oc-g1" style="left:%.1f%%">1 equal shares</span><span class="r">%s</span></div>',
+                   1 / m * 100, b$display$scale_max))
+  },
+  function(b) {
+    d <- b$display
+    if (!oc_shown(b) || !has_val(d$expenditure) || !has_val(d$gdp)) return("")
+    sprintf('<div class="oc-note">%s</div>', switch(d$word,
+      same    = sprintf("Agriculture receives the same share of government expenditure (<b>%s</b>) as its share of GDP (<b>%s</b>).", d$expenditure, d$gdp),
+      smaller = sprintf("Agriculture receives a smaller share of government expenditure (<b>%s</b>) than its share of GDP (<b>%s</b>).", d$expenditure, d$gdp),
+      sprintf("Agriculture receives a larger share of government expenditure (<b>%s</b>) than its share of GDP (<b>%s</b>).", d$expenditure, d$gdp)))
+  })
+b2_html <- index_col(get_block("outcomeC.b2"), "<b>Government effectiveness index</b>",
+  function(b) paste0(scale_line(b$values$latest_value, 100, NULL), '<div class="oc-ge"><span>0</span><span class="r">100 most effective</span></div>'),
+  function(b) '<div class="oc-note">Perceived quality of public services and of policy implementation.</div>')
+b3_html <- index_col(get_block("outcomeC.b3"), "<b>Civil society participation index</b>",
+  function(b) paste0(scale_line(b$values$latest_value, 1, NULL), '<div class="oc-ge"><span>0</span><span class="r">1 highest participation</span></div>'),
+  function(b) '<div class="oc-note">How far civil society organizations are consulted by policymakers.</div>')
 
-cat_html(
-  sprintf('<div class="head" style="background:#6F8FAF">%s</div>',
-          if (is.na(profile_year)) "Socio-economic profile" else sprintf("Socio-economic profile (%s)", profile_year)),
-  '<table class="tiles">', paste(sprintf('<tr>%s</tr>', vapply(rows, paste, character(1), collapse = "")), collapse = ""), '</table>',
-  src(unique(vapply(tiles, `[[`, character(1), "path")), year = profile_year),
-  paste(vapply(unique(vapply(tiles, `[[`, character(1), "path")), function(p) status_badge(get_block(p)), character(1)), collapse = "")
+access_box <- function(path, sentence) {
+  b <- get_block(path)
+  sprintf('<div><b>%s</b><span>%s%s</span>%s</div>',
+          if (oc_shown(b)) paste0(txt(b$display$value), "%") else na_value(),
+          sentence, if (oc_shown(b)) oc_year(b$display$year) else "", status_badge(b))
+}
+
+o6_html <- paste0(
+  '<div>', oc_band("OUTCOME 6. BETTER MEANS OF IMPLEMENTATION", OC_COLORS$o6[["band"]]),
+  oc_intro("Means of implementation are the enabling conditions for the transformation of agrifood systems. The indicators available cover public finance, governance, access to services and food trade.", OC_COLORS$o6[["band"]]),
+  sprintf('<div style="--k:%s;--n:%s;--c:%s">', OC_COLORS$o6[["num"]], OC_COLORS$o6[["name"]], OC_COLORS$o6[["band"]]),
+  '<div class="oc-moi oc-moin">', b1_html, b2_html, b3_html, '</div>',
+  '<div class="oc-acc2"><div class="oc-tx oc-t0"><b>Access to financial and digital services</b></div><div class="oc-b3">',
+  access_box("outcomeC.b4", "of adults have an <em>account</em> at a financial institution or mobile-money-service provider"),
+  access_box("outcomeC.b5", "of individuals use the <em>Internet</em>"),
+  access_box("outcomeC.b6", "of individuals own a <em>mobile telephone</em>"),
+  '</div></div></div></div>'
 )
 ```
 
-```{r cross-columns, results='asis'}
-oc <- file_dat$outcomeC
-
-# ---- Resilience ----
-food_price <- paste0(
-  '<div class="h2" style="font-size:9.5pt">Food price inflation <span class="grey" style="font-size:7pt">(annual, %)</span></div>',
-  show_block(oc$p1, "Food price inflation", function(b) {
-    ts <- b$values$time_series
-    ts <- ts[order(ts$year), ]
-    chart_svg(ts$year, list(list(values = ts$value, color = "#E47176", type = "line")), height = 120)
-  }, height = H$food_price),
-  src("outcomeC.p1")
+```{r cross-trade, results='asis'}
+# C. Trade, food excluding fish (C1 to C5)
+c1 <- get_block("outcomeC.c1")
+c1_html <- paste0(
+  sprintf('<div class="oc-tx oc-t0"><b>Food trade balance</b>%s</div>', if (oc_shown(c1)) oc_year(c1$display$year) else ""),
+  if (oc_shown(c1)) {
+    d <- c1$display
+    lead <- switch(d$wording,
+      exports_exceed = "Food <b>exports exceed imports</b> by",
+      imports_exceed = "Food <b>imports exceed exports</b> by",
+      "Food exports and imports differ by")
+    paste0(sprintf('<div class="oc-tx oc-t1">%s</div><div class="oc-bal">%s<small>%s</small></div>', lead, d$value, d$unit),
+           if (has_val(d$ratio)) sprintf('<div class="oc-tx oc-t1"><b>%s USD</b> exported for each USD imported</div>', d$ratio) else "")
+  } else sprintf('<div class="oc-bal">%s</div>', na_value()),
+  status_badge(c1)
 )
 
-#' Key value row with an icon; the dashed box when no block has data
-kv_row <- function(icon, label, paths, unit = "") {
-  parts <- vapply(paths, function(p) {
-    b <- get_block(p)
-    if (!is_shown(b)) return(NA_character_)
-    sprintf('<b style="color:#E47176">%s</b>%s <span class="grey">(%s)</span>', txt(b$display$value), unit, b$display$year)
-  }, character(1))
-  badges <- paste(vapply(paths, function(p) status_badge(get_block(p)), character(1)), collapse = "")
-  if (all(is.na(parts))) {
-    return(sprintf('<div class="kv">%s%s%s</div>', status_card(get_block(paths[1]), label, H$kv), src(paths), badges))
-  }
-  sprintf(
-    '<div class="kv"><table><tr><td style="width:10mm" class="mid">%s</td><td class="mid">%s<br>%s</td></tr></table>%s%s</div>',
-    icon_img(icon, "7mm"), label, paste(parts[!is.na(parts)], collapse = " &nbsp;&middot;&nbsp; "), src(paths), badges
+c3 <- get_block("outcomeC.c3")
+c3_html <- paste0(
+  sprintf('<div class="oc-tx oc-t0">Food <b>exports</b> and <b>imports</b>, %s</div>', if (is_shown(c3)) c3$display$unit else "billion USD"),
+  if (is_shown(c3)) sprintf('<div class="oc-grow">%s</div>', oc_trade_svg(list(Exports = c3$values$exports, Imports = c3$values$imports),
+                                                                         c(Exports = OC_COLORS$o6[["num"]], Imports = OC_COLORS$o6[["light"]])))
+  else sprintf('<div class="oc-grow"><div class="oc-nd">%s</div></div>', na_value()),
+  status_badge(c3)
+)
+
+#' Main food groups (rule R8)
+groups_html <- function(path, title, share_label, color) {
+  b <- get_block(path)
+  head <- sprintf('<div class="oc-tx oc-t0"><b>%s</b>%s</div>', title, if (is_shown(b)) oc_year(b$display$year) else "")
+  if (!is_shown(b)) return(paste0(head, sprintf('<div class="oc-nd">%s</div>', na_value()), status_badge(b)))
+  r <- b$display$rows
+  unit <- sub(" USD$", "<br>USD", b$display$unit)
+  paste0(
+    head,
+    sprintf('<div class="oc-rh"><span></span><span></span><b>%s</b><em>%s</em></div>', unit, share_label),
+    paste(sprintf('<div class="oc-rk"><span>%s</span><div><i style="width:%.1f%%;background:%s"></i></div><b>%s</b><em>%s</em></div>',
+                  r$label, r$width, color, r$value, r$share), collapse = ""),
+    status_badge(b)
   )
 }
 
-resilience <- paste0(
-  '<div class="head" style="background:#E47176;margin-top:0">Resilience</div>',
-  '<div class="intro" style="border-left-color:#E47176;font-size:7.6pt">Resilience refers to the capacity of agrifood systems and livelihoods to anticipate, absorb and recover from socio-economic and environmental shocks and stresses.</div>',
-  food_price,
-  kv_row("food-price.png", "Agricultural losses attributed to disasters", "outcomeC.p2"),
-  kv_row("meal.png", "Dietary sourcing flexibility", "outcomeC.p3"),
-  kv_row("livestock.png", "Genetic resources", c("outcomeC.p4", "outcomeC.p5"))
+trade_html <- paste0(
+  sprintf('<div><div class="sec oc-dot" style="--c:%s"><b class="nx-lab">Trade.</b> What the country sells and buys in food products, excluding fish</div>', OC_COLORS$o6[["band"]]),
+  sprintf('<div class="oc-tr oc-trv" style="--k:%s;--n:%s">', OC_COLORS$o6[["num"]], OC_COLORS$o6[["name"]]),
+  '<div>', c1_html, '<div class="oc-hr"></div>', c3_html, '</div>',
+  '<div>', groups_html("outcomeC.c4", "Main food groups exported", "% of food<br>exports", OC_COLORS$o6[["num"]]),
+  '<div class="oc-hr"></div>', groups_html("outcomeC.c5", "Main food groups imported", "% of food<br>imports", OC_COLORS$o6[["light"]]), '</div>',
+  '</div></div>'
 )
+```
 
-# ---- Means of implementation ----
-expenditure <- paste0(
-  '<div class="h2" style="font-size:9.5pt">Agricultural public expenditure &amp; share of GDP</div>',
-  show_block(oc$p6, "Agricultural public expenditure", function(b) {
-    ts <- b$values$time_series
-    yrs <- sort(unique(ts$year))
-    value_of <- function(name) vapply(yrs, function(y) ts$value[ts$series == name & ts$year == y][1], numeric(1))
-    series <- list(
-      list(label = "Agriculture share of government expenditure (%)", values = value_of("Public Expenditure"), color = "#BF98B7", type = "bar"),
-      list(label = "AFF value added, share of GDP (%)", values = value_of("Share of GDP"), color = "#8C4F7E", type = "line")
-    )
-    series <- Filter(function(s) any(!is.na(s$values)), series)
-    paste0(
-      chart_svg(yrs, series),
-      legend_html(vapply(series, `[[`, character(1), "label"), vapply(series, `[[`, character(1), "color"))
-    )
-  }, height = H$expenditure),
-  src("outcomeC.p6")
+```{r cross-socio, results='asis'}
+# D. Socio-economic indicators (D1 to D10), fixed order (rule R10)
+socio <- list(
+  list(path = "outcomeC.d1",  icon = "population.png",       name = "Population",                                     q = ""),
+  list(path = "outcomeC.d2",  icon = "rural-population.png", name = "Rural population",                               q = "% of total population"),
+  list(path = "outcomeC.d3",  icon = "gdp-per-capita.png",   name = "GDP per capita, PPP",                            q = "constant 2021 Int$"),
+  list(path = "outcomeC.d4",  icon = "gdp-growth.png",       name = "GDP growth",                                     q = "annual %"),
+  list(path = "outcomeC.d5",  icon = "inflation.svg",        name = "Inflation, GDP deflator",                        q = "annual %"),
+  list(path = "outcomeC.d6",  icon = "food-price.png",       name = "Food price inflation",                           q = "annual %"),
+  list(path = "outcomeC.d7",  icon = "aff-value.png",        name = "Agriculture, forestry and fishing, value added", q = "% of GDP"),
+  list(path = "outcomeC.d8",  icon = "young-population.png", name = "Rural youth employment-to-population ratio",     q = "ages 15 to 24, %"),
+  list(path = "outcomeC.d9",  icon = "food-exports.svg",     name = "Food exports",                                   q = "% of merchandise exports"),
+  list(path = "outcomeC.d10", icon = "food-imports.svg",     name = "Food imports",                                   q = "% of merchandise imports")
 )
-
-orientation <- paste0(
-  '<div class="h2" style="font-size:9.5pt;margin-top:4mm">Agriculture Orientation Index <span class="grey" style="font-size:7pt">(SDG 2.a.1)</span></div>',
-  show_block(oc$p7, "Agriculture Orientation Index", function(b) {
-    ts <- b$values$time_series
-    yrs <- sort(unique(ts$year[ts$area == REPORT_COUNTRY_NAME]))
-    areas <- unique(ts$area)
-    # Country first, then the sub-region, then World
-    areas <- areas[order(areas == "World", areas != REPORT_COUNTRY_NAME)]
-    colors <- c("#8C4F7E", "#BF98B7", "#5B6B78")
-    series <- list()
-    for (a in areas) {
-      vals <- vapply(yrs, function(y) ts$value[ts$area == a & ts$year == y][1], numeric(1))
-      if (all(is.na(vals))) next
-      k <- length(series) + 1
-      series[[k]] <- list(label = a, values = vals, color = if (a == "World") colors[3] else colors[min(k, 2)],
-                          type = "line", dashed = a == "World")
-    }
-    paste0(
-      chart_svg(yrs, series, height = 110),
-      legend_html(vapply(series, `[[`, character(1), "label"), vapply(series, `[[`, character(1), "color"))
-    )
-  }, height = H$orientation),
-  src("outcomeC.p7")
-)
-
-means <- paste0(
-  '<div class="head" style="background:#BF98B7;color:#3A2438;margin-top:0">Means of implementation</div>',
-  '<div class="intro" style="border-left-color:#BF98B7;font-size:7.6pt">Means of implementation refer to the policies, institutions, investments and governance mechanisms that enable agrifood systems to function effectively and support sustainable transformation.</div>',
-  expenditure, orientation
-)
+socio_html <- paste(vapply(socio, function(s) {
+  b <- get_block(s$path)
+  value <- if (oc_shown(b)) sprintf('<div class="oc-cv">%s<small>%s</small></div><div class="oc-cy">%s</div>',
+                                    txt(b$display$value), if (has_val(b$display$unit) && nzchar(b$display$unit)) paste0(if (b$display$unit == "%") "" else " ", b$display$unit) else "",
+                                    b$display$year)
+           else sprintf('<div class="oc-cv">%s</div>', na_value())
+  sprintf('<div class="oc-ci"><div class="oc-cl">%s<div class="oc-cn">%s</div>%s</div><div class="oc-cr">%s%s</div></div>',
+          sprintf('<img src="%s/%s" alt="">', ICONS_DIR, s$icon), s$name,
+          if (nzchar(s$q)) sprintf('<div class="oc-cq">%s</div>', s$q) else "", value, status_badge(b))
+}, character(1)), collapse = "")
 
 cat_html(
-  '<table style="margin-top:4mm"><tr>',
-  '<td style="width:50%;padding-right:4mm" class="vr">', resilience, '</td>',
-  '<td style="padding-left:4mm">', means, '</td>',
-  '</tr></table>'
+  '<div class="oc-wrap"><div class="oc-left">', o5_html, o6_html, trade_html, '</div>',
+  '<div class="oc-right">', oc_band("SOCIO-ECONOMIC INDICATORS", OC_COLORS$se[["band"]], ";letter-spacing:.03em;font-size:6.9pt"),
+  '<div class="oc-ctx">', socio_html, '</div></div></div>',
+  # one source line for the whole page, so that it fits on one A4 sheet
+  src(paste0("outcomeC.", names(file_dat$outcomeC)))
 )
 ```
 
 ```{r cross-close, results='asis'}
-cat_html(page_close(PAGE_NOTES$oc, "N"))
+cat_html(page_close(side = "N", footer = FALSE))
 ```
 
 <!-- =====================================================================
@@ -1362,8 +1414,7 @@ for (o in names(ANNEX_GROUPS)) {
   }
 }
 
-# Notes by outcome, printed after the sources (Outcomes 1 to 4 have no notes
-# on their page)
+# Notes by outcome, printed after the sources (no page has notes of its own)
 o1_region <- NA
 for (p in c("outcome1.b_crops", "outcome1.b_livestock")) {
   b <- get_block(p)
@@ -1420,6 +1471,16 @@ ANNEX_NOTES <- list(
     "Agricultural holdings: size groups under 5 ha, 5 to under 50 ha, and 50 ha and more, from the latest agricultural census; holdings without land are excluded. The area of holdings may include forest and other land that is not agricultural land.",
     "Farm infrastructure index: crop storage facilities, irrigation infrastructure, access to market data and banking (expert assessment, Economist Global Food Security Index), from 0 to 100. Coverage of essential health services: SDG 3.8.1 index, from 0 to 100.",
     "Social protection: share of the population covered by labour market programs (SDG 1.3.1), and adequacy of benefits, the benefits received as a share of the income or consumption of beneficiary households."
+  ),
+  outcomeC = c(
+    "Indicator of food price anomalies (SDG 2.c.1): it flags years of abnormally high food prices. Categories: normal below 0.5, moderately high from 0.5 to below 1, abnormally high 1 or more. Values are shown only on the abnormally high years and on the latest year.",
+    "Dietary sourcing flexibility index: the diversity of the sources from which a country obtains its food (domestic production, imports from different partners, stocks), from 0 (a single source) to 1 (many different sources).",
+    "Direct agricultural loss attributed to disasters (SDG 1.5.2): the latest year with a reported loss above zero; years with a value of zero are treated as years without a report. The unit of the series (current USD) is read as million USD, to be confirmed with the platform team.",
+    "Agriculture orientation index for government expenditures (SDG 2.a.1): agriculture share of government expenditure divided by the agriculture value added share of GDP; 1 means equal shares. Its share of GDP (SDG 2.a.1 data) can differ from the agriculture, forestry and fishing value added in the socio-economic indicators (FAOSTAT Macro Indicators): different sources and years.",
+    "Government effectiveness index (Worldwide Governance Indicators), shown on a scale from 0 to 100; civil society participation index (V-Dem), from 0 to 1.",
+    "Food trade: all values refer to food excluding fish, in the latest year with both exports and imports. Balance = exports minus imports; ratio = exports divided by imports. The food groups shown are those with at least 1% of the total, the first four; they do not add up to total food trade.",
+    "Food price inflation: mean of the 12 monthly values of the year; incomplete years are left out.",
+    "Food exports and imports as a share of merchandise trade follow the World Bank definition of food and are not comparable with the FAOSTAT values of the Trade block."
   )
 )
 notes_html <- paste(vapply(names(ANNEX_NOTES), function(o) {

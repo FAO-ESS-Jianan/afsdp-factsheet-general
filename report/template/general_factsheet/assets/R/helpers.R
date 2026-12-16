@@ -764,3 +764,84 @@ o4_scale_html <- function(value, right_label, left_label = "0") {
   sprintf('<div class="o4-gs"><div class="o4-gl"></div><i style="left:%.1f%%"></i></div><div class="o4-ge"><span>%s</span><span class="r">%s</span></div>',
           max(0, min(100, value)), left_label, right_label)
 }
+
+
+# ---- Cross-cutting page (input/template/General_CrossCutting_ASM_12_15_26.html)
+# Builders for the "oc-" components. Neutral page (rule R12).
+
+OC_COLORS <- list(
+  o5 = c(band = "#E47176", num = "#D4545A", name = "#B8434A"),
+  o6 = c(band = "#BF98B7", num = "#8C4F7E", name = "#7A3F6D", light = "#C9A6C1"),
+  se = c(band = "#6F8FAF", name = "#3F5F80")
+)
+
+#' "−0.67" with a true minus sign
+fmt_signed <- function(x, digits = 2) {
+  out <- formatC(abs(x), format = "f", digits = digits)
+  ifelse(x < 0, paste0("&minus;", out), out)
+}
+
+#' A1: food price anomalies (rule R3): one bar per year around zero, dashed
+#' lines at 0.5 and 1.0, values only on the abnormally high bars and on the
+#' latest bar; the scale always includes -1 and 1.2
+#' @param bars tibble year, value, category; colors named by category
+oc_anomaly_svg <- function(bars, colors) {
+  n <- nrow(bars)
+  x0 <- 6; x1 <- 214; top <- 14; bottom <- 110
+  y_hi <- max(1.2, bars$value); y_lo <- min(-1, bars$value)
+  y_at <- function(v) top + (y_hi - v) / (y_hi - y_lo) * (bottom - top)
+  slot <- (x1 - x0) / n
+  bw <- slot * 0.62
+  cx <- x0 + (seq_len(n) - 0.5) * slot
+  zero <- y_at(0)
+  refs <- paste(sprintf('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#B9BFC4" stroke-width=".6" stroke-dasharray="2 2"/><text x="217" y="%.1f" font-size="6.4" fill="#8C8C8C">%s</text>',
+                        x0, y_at(c(0.5, 1)), x1, y_at(c(0.5, 1)), y_at(c(0.5, 1)) + 2.2, c("0.5", "1.0")), collapse = "")
+  latest <- seq_len(n) == n
+  shapes <- vapply(seq_len(n), function(i) {
+    v <- bars$value[i]
+    y <- min(zero, y_at(v)); h <- abs(y_at(v) - zero)
+    label <- if (latest[i] || bars$category[i] == "abnormal") {
+      sprintf('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="7.2" font-weight="900" fill="%s">%s</text>',
+              cx[i], if (v >= 0) y_at(v) - 2.5 else y_at(v) + 7.5,
+              if (latest[i]) "#33424D" else colors[["abnormal"]], fmt_signed(v))
+    } else ""
+    sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s"/>%s<text x="%.1f" y="125" text-anchor="middle" font-size="6.2" fill="#A6A6A6">%s</text>',
+            cx[i] - bw / 2, y, bw, max(h, .4), colors[[bars$category[i]]], label, cx[i], bars$year[i])
+  }, character(1))
+  sprintf('<svg viewBox="0 0 240 128" width="100%%" xmlns="http://www.w3.org/2000/svg">%s%s<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#8C959C" stroke-width=".7"/><text x="217" y="%.1f" font-size="6.4" fill="#8C8C8C">0</text></svg>',
+          refs, paste(shapes, collapse = ""), x0, zero, x1, zero, zero + 2.2)
+}
+
+#' C3: exports and imports over time, axis from zero, first value small and
+#' grey at the left, latest value bold with the name of the flow at the right
+#' @param lines named list (Exports, Imports) of list(series, first, latest), or NULL
+oc_trade_svg <- function(lines, colors) {
+  lines <- Filter(Negate(is.null), lines)
+  if (length(lines) == 0) return("")
+  x0 <- 22; x1 <- 150; base <- 52; h <- 44.2
+  years <- unlist(lapply(lines, function(l) l$series$year))
+  y_max <- max(unlist(lapply(lines, function(l) l$series$value))); if (!is.finite(y_max) || y_max <= 0) y_max <- 1
+  x_at <- function(yr) if (max(years) == min(years)) (x0 + x1) / 2 else x0 + (yr - min(years)) / (max(years) - min(years)) * (x1 - x0)
+  y_at <- function(v) base - v / y_max * h
+  keys <- names(lines)
+  paths <- vapply(keys, function(k) {
+    s <- lines[[k]]$series; n <- nrow(s)
+    paste0(
+      if (n > 1) sprintf('<polyline points="%s" fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+                         paste(sprintf("%.1f,%.1f", x_at(s$year), y_at(s$value)), collapse = " "), colors[[k]]) else "",
+      sprintf('<circle cx="%.1f" cy="%.1f" r="2.8" fill="%s" stroke="#fff"/>', x_at(s$year[n]), y_at(s$value[n]), colors[[k]]))
+  }, character(1))
+  first_y <- spread_labels(vapply(keys, function(k) y_at(lines[[k]]$series$value[1]) + 2.6, numeric(1)), 8)
+  last_y  <- spread_labels(vapply(keys, function(k) y_at(dplyr::last(lines[[k]]$series$value)) + 2.6, numeric(1)), 9)
+  first_y <- first_y - max(0, max(first_y) - 54); last_y <- last_y - max(0, max(last_y) - 55)
+  labels <- paste0(
+    paste(sprintf('<text x="18" y="%.1f" text-anchor="end" font-size="7.2" fill="#8C8C8C">%s</text>', first_y,
+                  vapply(keys, function(k) lines[[k]]$first, "")), collapse = ""),
+    paste(sprintf('<text x="155" y="%.1f" font-size="8" font-weight="900" fill="#1F2F3A">%s <tspan font-size="6.2" font-weight="400" fill="#5B6B78">%s</tspan></text>',
+                  last_y, vapply(keys, function(k) lines[[k]]$latest, ""), keys), collapse = "")
+  )
+  yrs <- unique(c(min(years), max(years)))
+  sprintf('<svg viewBox="0 0 200 64" width="100%%" xmlns="http://www.w3.org/2000/svg"><line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#D9DEE2"/>%s%s%s</svg>',
+          x0, base, x1, base, paste(paths, collapse = ""), labels,
+          paste(sprintf('<text x="%.1f" y="62" text-anchor="middle" font-size="6.8" fill="#A6A6A6">%s</text>', x_at(yrs), yrs), collapse = ""))
+}

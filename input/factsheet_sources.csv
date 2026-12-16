@@ -22,3 +22,5 @@ faostat_esb,FAOSTAT ESB,FAO. 2025. FAOSTAT: Cropland Nutrient Balance (ESB).
 faostat_ei,FAOSTAT EI,"FAO. 2025. FAOSTAT: Emissions intensities (EI), AR5 GWP."
 faostat_wcad,FAOSTAT WCAD,FAO. 2025. FAOSTAT: World Census of Agriculture (WCAD).
 fsd,Food Systems Dashboard,"GAIN, Johns Hopkins University and others. 2025. Food Systems Dashboard (data from the Economist Global Food Security Index)."
+faostat_tcl,FAOSTAT TCL,FAO. 2025. FAOSTAT: Trade: Crops and livestock products (TCL).
+ilostat_emp_dwap_rt,ILOSTAT,ILO. 2025. ILOSTAT: Employment-to-population ratio by sex, age and rural / urban areas.
