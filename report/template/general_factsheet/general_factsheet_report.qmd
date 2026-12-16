@@ -7,7 +7,11 @@
 #         Outcome 1 from input/template/General_Outcome1_ASM_14_24_26.html
 #         (spec: input/template/2_Outcome1_target_design_and_spec.pdf),
 #         Outcome 2 from input/template/General_Outcome2_12_14_26_ASM.html
-#         (spec: input/template/2_Outcome2_target_design_and_spec.pdf)
+#         (spec: input/template/2_Outcome2_target_design_and_spec.pdf),
+#         Outcome 3 from input/template/General_Outcome3_ASM_12_15_26.html
+#         (spec: input/template/2_Outcome3_target_design_and_spec.pdf),
+#         Outcome 4 from input/template/General_Outcome4_ASM_12_15_26.html
+#         (spec: input/template/2_Outcome4_target_design_and_spec.pdf)
 # Data    data/2_processed/db-general_factsheet-countries.rds
 #         (made by R/2-Transform-country.R)
 # Sources input/factsheet_sources.csv (by afs_source_code): short name under
@@ -18,8 +22,9 @@
 #         o1-livestock and water-drop (SCOPE set); capture, aquaculture,
 #         roundwood and planted-forest are Phosphor icons (MIT) used as
 #         placeholders. Outcome 2: men, women, water-drop-o2 (SCOPE set) and
-#         food-waste (Phosphor placeholder). assets/icons/livelihoods/ is
-#         kept for Outcome 4.
+#         food-waste (Phosphor placeholder). Outcome 3: water-stress and
+#         water-withdrawal (the two icons of its design). Outcome 4: women
+#         and men-o4 (the sex symbols of its design).
 #
 # Render one country (from the project folder):
 #   quarto render report/template/general_factsheet/general_factsheet_report.qmd -P iso3c:CHL
@@ -96,11 +101,9 @@ pct <- function(x) if (identical(x, NA_HTML)) x else paste0(x, "%")
 BASELINE_YEAR <- 2015
 STABLE_BAND <- 2
 
-# Notes printed in the footer of each page (Outcomes 1 and 2 have none on the
+# Notes printed in the footer of each page (Outcomes 1 to 4 have none on the
 # page: their notes are in the annex, see ANNEX_NOTES)
 PAGE_NOTES <- list(
-  o3 = "The donut shows the composition of agricultural land; forest is given as a share of land area. Land changes are point to point. Livestock and agricultural-land emissions overlap and are not additive.",
-  o4 = "&ldquo;1 in N&rdquo; is 100 divided by the share, rounded. Changes are point to point from the baseline year. Inequality levels of the Gini index: below 30 low, 30 to 50 moderate, above 50 high.",
   oc = "Socio-economic tiles show the latest available value; a tile with another year says so in its label. Food price inflation is the mean of the 12 monthly values; incomplete years are left out."
 )
 
@@ -110,12 +113,8 @@ PAGE_NOTES <- list(
 H <- list(
   # Outcome 1: KPI line, sector panel, input charts
   o1_spark = 21, o1_sector = 52, o1_input = 40,
-  # Outcome 3
-  land = 62, donut = 42, water = 11,
-  emi_total = 17, emi_chart = 38, emi_sources = 60,
-  # Outcome 4
-  share = 32, women = 25, schooling = 35, migration = 50,
-  poverty = 20, gini = 26, protection = 18,
+  # Outcome 3: land box, nutrient bars, emission charts
+  o3_land = 42, o3_nut = 22, o3_emi = 36,
   # Cross-cutting
   food_price = 37, kv = 12, expenditure = 40, orientation = 39
 )
@@ -607,333 +606,511 @@ cat_html(page_close(side = "R", footer = FALSE))
 
 <!-- =====================================================================
      PAGE 3 — OUTCOME 3 · Protected environment and natural resources
+     Design: input/template/General_Outcome3_ASM_12_15_26.html
+     Spec:   input/template/2_Outcome3_target_design_and_spec.pdf
+     Four sections (A to D), a source line, linked to the AFS Data
+     Platform, under each; no footer: the full references and notes are in
+     the annex. Region: compare_region() in R/2-transform/utils.R.
      ===================================================================== -->
 
 ```{r o3-open, results='asis'}
 cat_html(page_open(
   "#A9D179", "Protected environment and natural resources",
   "This outcome refers to the capacity of agrifood systems to sustainably manage natural resources, protect ecosystems and biodiversity, and reduce environmental pressures such as land degradation, water stress and greenhouse-gas emissions.",
-  band = "OUTCOME 3. PROTECTED ENVIRONMENT AND NATURAL RESOURCES", side = "L", strong = "#3E7F2B"
+  band = "OUTCOME 3. PROTECTED ENVIRONMENT AND NATURAL RESOURCES", side = "L", strong = O3_GREEN, class = "o3"
 ))
+o3_year <- function(y) if (has_val(y)) sprintf(' <span class="o3-y">(%s)</span>', y) else ""
 ```
 
 ```{r o3-land, results='asis'}
-cat_html(sec("Land use patterns shape the balance between agricultural production and ecosystem functions and the potential for land-based expansion within agrifood systems", first = TRUE))
+# A. Land (A1, A2, A3)
+cat_html(sec('<b class="nx-lab">Land.</b> How much land agriculture uses and how it is divided between crops and grazing', first = TRUE))
 
-# The platform has no total land area: the donut shows the composition of
-# agricultural land, and forest is given as a share of land area.
-land <- get_block("outcome3.p1_2_3")
-land_html <- show_block(land, "Land structure and composition", function(b) {
-  v <- b$values
-  d <- b$display
-  fy <- v$forest
+a12 <- get_block("outcome3.a1_2")
+a3 <- get_block("outcome3.a3")
 
-  change_item <- function(label, change_pct, from, to) {
-    sprintf(
-      '<div style="font-size:9.5pt;margin-top:2.5mm">%s</div><div style="font-size:8.6pt;margin-top:.6mm">%s%s</div>',
-      label, if (has_val(change_pct)) chg_span(change_pct) else NA_HTML,
-      if (has_val(from) && has_val(to)) sprintf(' <span class="grey" style="font-size:6.8pt">(%s to %s)</span>', from, to) else ""
-    )
-  }
-  changes <- paste0(
-    change_item("Agricultural land", v$agricultural_land$change_pct, d$since, d$year),
-    change_item("Forest land", fy$change_pct, fy$baseline_year, fy$latest_year),
-    sprintf('<div style="font-size:8.6pt;margin-top:2.5mm">Forest covers <b>%s</b> of land area%s</div>',
-            pct(txt(d$forest$share_of_land)),
-            if (has_val(fy$latest_year)) sprintf(' <span class="grey">(%s)</span>', fy$latest_year) else "")
-  )
-
-  land_colors <- c(cropland = "#3E7F2B", pastures = "#A9D179")
-  shares <- c(cropland = v$cropland$share_pct, pastures = v$pastures$share_pct)
-  shares <- shares[!is.na(shares) & shares > 0]
-  donut <- if (length(shares) > 0) {
-    donut_svg(shares, land_colors[names(shares)], "Agricultural land",
-              sprintf('%s <tspan font-size="8">Mha</tspan>', d$agricultural_land$value))
-  } else {
-    status_card(list(status = "no_data"), "Composition of agricultural land", H$donut)
-  }
-
-  comp_row <- function(label, part, icon, icon_h, first) {
-    sprintf(
-      '<table%s><tr>
-         <td class="mid"%s><div style="font-size:8.8pt">%s</div><div style="font-size:8pt;margin-top:.6mm">%s</div><div class="grey" style="font-size:6.6pt">(%s to %s)</div></td>
-         <td style="width:12mm;%s" class="c mid">%s</td>
-         <td style="width:14mm;%s" class="r mid"><span class="big" style="font-size:17pt;color:#404040">%s</span></td>
-       </tr></table>',
-      if (first) "" else ' style="margin-top:2.5mm;border-top:.25mm solid #D9D9D9"',
-      if (first) "" else ' style="padding-top:2.5mm"',
-      label, if (has_val(part$change_pct)) chg_span(part$change_pct) else NA_HTML, d$since, d$year,
-      if (first) "" else "padding-top:2.5mm", icon_img(icon, icon_h),
-      if (first) "" else "padding-top:2.5mm",
-      if (has_val(part$share_pct)) paste0(fmt_num(part$share_pct, 0), "%") else NA_HTML
-    )
-  }
-
+# A3: agricultural land area from 2015 (change in grey, rule R3)
+a3_html <- if (is_shown(a3)) {
+  ts <- a3$values$time_series
   paste0(
-    sprintf('<div class="rbox"><div class="c" style="font-size:12pt;margin-bottom:2mm">Land structure and composition (%s)</div>', d$year),
-    '<table><tr>',
-    '<td style="width:28%" class="mid">', changes, '</td>',
-    '<td style="width:40%" class="mid">', donut,
-    legend_html(c("Cropland", "Pastures"), land_colors), '</td>',
-    '<td style="width:32%;padding-left:4mm" class="mid"><div style="font-size:10pt">Agricultural land composition</div><div class="sub">Share of agricultural land</div>',
-    comp_row("Crop land", v$cropland, "crop-land.png", "8mm", TRUE),
-    comp_row("Pastures", v$pastures, "pastures.png", "5mm", FALSE),
-    '</td></tr></table>',
-    src("outcome3.p1_2_3"),
+    sprintf('<div class="o3-gt">Agricultural land area</div><div class="o3-un">%s</div><div class="o3-gap"></div>', a3$display$unit),
+    o3_trend_svg(ts$year, ts$value / (a3$values$scale %||% 1000), a3$display$baseline, a3$display$value),
+    if (has_val(a3$display$trend)) sprintf('<div class="o3-ch">%s <span>since %s</span></div>',
+                                           o3_grey_chip(a3$display$change, a3$display$trend), a3$display$since) else ""
+  )
+} else {
+  sprintf('<div class="o3-gt">Agricultural land area</div><div class="o3-un">million hectares</div><div class="o3-gap"></div>%s', na_value())
+}
+
+land_html <- if (!is_shown(a12)) {
+  status_card(a12, "Agricultural land", H$o3_land)
+} else {
+  d <- a12$display
+  rows <- d$rows
+  ok <- rows$status == "ok"
+  shares <- setNames(a12$values$categories$share_pct, a12$values$categories$key)[rows$key[ok]]
+  donut <- o3_donut_svg(shares, rows$color[ok], txt(d$value), d$unit)
+  body <- vapply(seq_len(nrow(rows)), function(i) {
+    r <- rows[i, ]
+    name <- sprintf('<td class="o3-n"><u style="background:%s"></u>%s</td>', r$color, r$label)
+    if (r$status == "no_uid") return(sprintf('<tr>%s<td colspan="3" class="o3-msg">%s</td></tr>', name, o3_no_uid()))
+    if (r$status != "ok") return(sprintf('<tr>%s<td colspan="3" class="o3-msg">%s</td></tr>', name, na_value()))
+    sprintf('<tr>%s<td class="o3-sh">%s</td><td class="o3-a">%s</td><td class="o3-c">%s</td></tr>',
+            name, r$share, if (has_val(r$area)) sprintf("<b>%s</b> %s", r$area, d$area_unit) else NA_HTML,
+            o3_grey_chip(r$change, r$trend))
+  }, character(1))
+  paste0(
+    '<div class="rbox o3-land">',
+    '<div class="o3-l1">', donut, '</div>',
+    sprintf('<div class="o3-l2"><div class="o3-gt">Agricultural land composition%s</div>', o3_year(d$year)),
+    sprintf('<table class="o3-t"><tr class="o3-th"><td></td><td>Share of<br>agricultural land</td><td>Area</td><td>Change<br>since %s</td></tr>%s</table></div>',
+            d$since, paste(body, collapse = "")),
+    '<div class="o3-l3">', a3_html, status_badge(a3), '</div>',
     '</div>'
   )
-}, height = H$land)
-cat_html(land_html, if (!is_shown(land)) src("outcome3.p1_2_3") else "")
+}
+cat_html(land_html, status_badge(a12), src("outcome3.a1_2", "outcome3.a3"))
 ```
 
-```{r o3-water, results='asis'}
-cat_html(sec("Water availability and the intensity of its use provide context on the pressure exerted by agrifood systems on freshwater resources"))
-cat_html('<div class="pill" style="margin:0 0 3mm;font-size:11pt">Water use and pressure</div>')
+```{r o3-forests, results='asis'}
+# B. Forests and biodiversity (B1 to B4, rule R1)
+cat_html(sec('<b class="nx-lab">Forests and biodiversity.</b> Forest cover, protection of key biodiversity areas and the state of fish stocks'))
 
-water_col <- function(path, icon, title, render) {
+#' One ring with its sentence; below: the first value (B1) or the target line
+ring_item <- function(path, sentence) {
   b <- get_block(path)
-  value <- if (is_shown(b)) sprintf('<span class="big" style="font-size:22pt">%s</span> <span class="grey" style="font-size:7pt">(%s)</span>',
-                                     pct(txt(b$display$value)), b$display$year) else ""
-  paste0(
-    sprintf('<table><tr><td style="width:18mm" class="mid">%s</td><td class="mid"><div style="font-size:10pt">%s</div><div style="margin-top:1.5mm">%s</div></td></tr></table>',
-            icon_img(icon, "13mm"), title, value),
-    show_block(b, gsub("<[^>]+>", "", title), render, height = H$water),
-    src(path)
+  if (!is_shown(b) || !has_number(b)) {
+    return(sprintf('<div class="o3-rg">%s<div class="o3-rt">%s</div><small>No data available</small>%s</div>',
+                   o3_ring_svg(NA, NA), sentence, status_badge(b)))
+  }
+  d <- b$display
+  target <- b$values$target$value %||% NA
+  note <- if (has_val(d$target)) {
+    if (isTRUE(d$target_met)) '<i class="o3-met">Target met</i>' else sprintf('<i class="o3-tg">%s</i>', d$target)
+  } else if (has_val(d$first)) {
+    sprintf("%s in %s", d$first, d$first_year)
+  } else "&nbsp;"
+  sprintf('<div class="o3-rg">%s<div class="o3-rt">%s%s</div><small>%s</small>%s</div>',
+          o3_ring_svg(b$values$latest_value, d$value, target), sentence, o3_year(d$year), note, status_badge(b))
+}
+
+cat_html(
+  '<div class="o3-rings">',
+  '<div class="o3-grp"><div class="o3-gt c">Forests</div>',
+  ring_item("outcome3.b1", "of the land area is covered by <b>forest</b>"), '</div>',
+  '<div class="o3-grp"><div class="o3-gt c">Key biodiversity areas covered by protected areas</div><div class="o3-two">',
+  ring_item("outcome3.b2", "of <b>terrestrial</b> key biodiversity areas"),
+  ring_item("outcome3.b3", "of <b>freshwater</b> key biodiversity areas"), '</div></div>',
+  '<div class="o3-grp"><div class="o3-gt c">Fisheries</div>',
+  ring_item("outcome3.b4", "of <b>fish stocks</b> are within biologically sustainable levels"), '</div>',
+  '</div>',
+  src("outcome3.b1", "outcome3.b2", "outcome3.b3", "outcome3.b4")
+)
+```
+
+```{r o3-soil-water, results='asis'}
+# C. Soil and water (C1 to C4)
+cat_html(sec('<b class="nx-lab">Soil and water.</b> How efficiently cropland uses nutrients and how much pressure is placed on freshwater resources'))
+
+# C1: nutrient use efficiency, regional marker when the region has a value (rule R10)
+c1 <- get_block("outcome3.c1")
+c1_head <- sprintf('<div class="o3-gt">Cropland nutrient use efficiency%s</div><div class="o3-un">share of the nutrients applied to cropland that is removed with the harvest</div>',
+                   if (is_shown(c1)) o3_year(c1$display$year) else "")
+c1_html <- if (!is_shown(c1)) {
+  paste0(c1_head, status_card(c1, "Nutrient use efficiency", H$o3_nut))
+} else {
+  rows <- c1$display$rows
+  bars <- vapply(seq_len(nrow(rows)), function(i) {
+    r <- rows[i, ]
+    region <- if (has_val(r$region)) sprintf('<em style="left:%.1f%%"></em><small style="left:%.1f%%">%s</small>', r$region_pos, r$region_pos, r$region) else ""
+    label <- r$label
+    if (!identical(r$year, c1$display$year)) label <- paste0(label, o3_year(r$year))
+    sprintf('<div class="o3-nb"><span>%s</span><div class="o3-bw"><div class="o3-bar"><i style="width:%.1f%%"></i></div>%s</div><b>%s</b></div>',
+            label, r$width, region, r$value)
+  }, character(1))
+  legend <- if (has_val(c1$display$region_name)) sprintf(
+    '<div class="o3-nl"><span title="%2$s"><u style="background:%1$s"></u>%2$s</span><span title="%3$s"><u class="o3-rm"></u>%3$s</span></div>',
+    O3_GREEN, REPORT_COUNTRY_NAME, c1$display$region_name) else ""
+  paste0(c1_head, paste(bars, collapse = ""), legend)
+}
+
+# C2, C3: water stress with position lines (rule R2); the line keeps its
+# height when there is none, so that both columns stay aligned
+water_col <- function(path, icon, sentence) {
+  b <- get_block(path)
+  shown <- is_shown(b) && has_number(b)
+  line <- if (shown) b$values$line else NULL
+  sprintf(
+    '<div class="o3-col"><div class="o3-wh">%s<div class="o3-hero">%s</div></div><div class="o3-tx">%s%s</div>%s%s</div>',
+    icon_img(icon, "10mm"), if (shown) pct(txt(b$display$value)) else na_value(),
+    sentence, if (shown) o3_year(b$display$year) else "",
+    if (is.null(line)) '<div class="o2-strip"></div>' else position_line_html(line, O3_LINE_COLORS),
+    status_badge(b)
   )
 }
 
-stress <- water_col("outcome3.p4", "water-stress.png",
-                    'Water stress <span class="grey" style="font-size:7.4pt">(SDG 6.4.2)</span>', function(b) {
-  below <- isTRUE(b$values$below_threshold)
-  sprintf(
-    '<div style="font-size:8.2pt;margin-top:2.5mm"><b style="color:%s">%s</b> SDG low-stress threshold (%s%%)</div><div style="font-size:7.8pt;margin-top:1mm">%s</div>',
-    if (below) "#3E7F2B" else "#C8392B", b$display$position, b$values$threshold, cmp_line(b)
-  )
-})
+# C4: one legend for both lines, from the lines that exist
+c_lines <- Filter(Negate(is.null), lapply(c("outcome3.c2", "outcome3.c3"), function(p) {
+  b <- get_block(p)
+  if (is_shown(b)) b$values$line else NULL
+}))
+c_labels <- c(country = REPORT_COUNTRY_NAME, region = NA, world = NA)
+for (l in c_lines) for (k in c("region", "world")) {
+  if (is.na(c_labels[[k]]) && k %in% l$key) c_labels[[k]] <- l$label[l$key == k]
+}
 
-withdrawal <- water_col("outcome3.p5", "water-withdrawal.png", "Agricultural share of water withdrawals", function(b) {
-  sprintf('<div style="font-size:8.2pt;margin-top:2.5mm">of total water withdrawal</div><div style="font-size:7.8pt;margin-top:1mm">%s</div>', cmp_line(b))
-})
-
-cat_html('<table><tr><td style="width:50%;padding-right:4mm" class="vr">', stress, '</td><td style="padding-left:4mm">', withdrawal, '</td></tr></table>')
+cat_html(
+  '<div class="o3-sw"><div class="o3-col">', c1_html, status_badge(c1), '</div>',
+  '<div class="o3-w2"><div class="o3-wc">',
+  water_col("outcome3.c2", "water-stress.png",
+            "Level of <b>water stress</b>: freshwater withdrawal as a proportion of available freshwater resources"),
+  water_col("outcome3.c3", "water-withdrawal.png",
+            "Level of <b>water stress caused by agriculture</b>: agricultural freshwater withdrawal as a proportion of available freshwater resources"),
+  '</div>',
+  if (length(c_lines) > 0) position_legend_html(c_labels, O3_LINE_COLORS) else '<div class="o2-cl">&nbsp;</div>',
+  '</div></div>',
+  src("outcome3.c1", "outcome3.c2", "outcome3.c3")
+)
 ```
 
 ```{r o3-emissions, results='asis'}
-cat_html(sec("Productivity gains often come with trade-offs"))
+# D. Greenhouse gas emissions (D1, D2, D3)
+cat_html(sec('<b class="nx-lab">Greenhouse gas emissions.</b> How much the agrifood system emits, at which stage and per unit of product'))
 
-o3_p67 <- get_block("outcome3.p6_7")
-
-total <- paste0(
-  sprintf('<div style="margin-bottom:1.5mm">%s</div><div style="font-size:9.5pt">Agrifood system emissions</div>', icon_img("co2.png", "9mm")),
-  show_block(o3_p67, "Agrifood system emissions", function(b) {
-    sprintf('<div style="margin:2.5mm 0 1.5mm"><span class="big" style="font-size:26pt">%s</span></div><div style="font-size:8pt">Mt CO<sub>2</sub>eq <span class="grey">(%s)</span></div>',
-            txt(b$display$value), b$display$year)
-  }, height = H$emi_total),
-  src("outcome3.p6_7")
+# D1: total, change coloured by rule R4
+d1 <- get_block("outcome3.d1")
+d1_html <- paste0(
+  '<div class="o3-en">Agrifood systems emissions</div>',
+  if (is_shown(d1)) paste0(
+    sprintf('<div class="o3-hero o3-xl">%s</div><div class="o3-un2">%s%s</div>', txt(d1$display$value),
+            sub("CO2eq", "CO<sub>2</sub>eq", d1$display$unit, fixed = TRUE), o3_year(d1$display$year)),
+    if (has_val(d1$display$trend)) sprintf('<div class="o3-ch">%s <span>since %s</span></div>',
+                                           o3_emission_chip(d1$display$change, d1$display$trend), d1$display$since) else ""
+  ) else sprintf('<div class="o3-hero">%s</div>', na_value()),
+  status_badge(d1)
 )
 
-stages <- c("Farm gate", "Land-use change", "Pre- and post-production")
-stage_colors <- c("#2A4C33", "#BFCB94", "#5E7D4C")
-chart <- show_block(o3_p67, "Emissions by component", function(b) {
-  ts <- b$values$time_series
-  # Only years with all three stages, so that the stack is complete
-  per_year <- table(ts$year[ts$item %in% stages])
-  yrs <- sort(as.integer(names(per_year)[per_year == length(stages)]))
-  value_of <- function(s) vapply(yrs, function(y) ts$value[ts$year == y & ts$item == s][1] / 1000, numeric(1))
-  if (length(yrs) < 2) return(status_card(list(status = "no_data"), "Emissions by component", H$emi_chart))
+# D2: stacked area by component
+d2 <- get_block("outcome3.d2")
+d2_html <- if (!is_shown(d2)) {
+  paste0('<div class="o3-gt">Emissions by component</div>', status_card(d2, "Emissions by component", H$o3_emi))
+} else {
+  ts <- d2$values$time_series
+  comp <- d2$values$components
+  layers <- lapply(seq_len(nrow(comp)), function(i) list(values = ts[[comp$key[i]]] / 1000, color = comp$color[i]))
+  rows <- d2$display$rows
+  legend <- paste(sprintf('<div><p><u style="background:%s"></u><b>%s</b></p><span>%s</span><small>%s</small></div>',
+                          rows$color, rows$share, rows$label, rows$mt), collapse = "")
   paste0(
-    stacked_svg(yrs, lapply(seq_along(stages), function(i) list(values = value_of(stages[i]), color = stage_colors[i]))),
-    legend_html(stages, stage_colors)
+    '<div class="o3-gt">Emissions by component</div>',
+    sprintf('<div class="o3-un">%s to %s; share of agrifood systems emissions in %s</div>', d2$display$from, d2$display$year, d2$display$year),
+    o3_stack_svg(ts$year, layers),
+    sprintf('<div class="o3-lg">%s</div>', legend)
   )
-}, height = H$emi_chart)
-chart <- paste0(chart, src("outcome3.p6_7"))
+}
 
-source_icons <- c("Livestock" = "livestock.png", "Agricultural land" = "agricultural-land.png", "Crops" = "crop-land.png")
-source_labels <- c("Livestock" = "Emissions from livestock", "Agricultural land" = "Emissions on agricultural land", "Crops" = "Emissions from crops")
-on_farm <- paste0(
-  '<div style="font-size:9.5pt">Largest on-farm emission sources</div>',
-  show_block(get_block("outcome3.p8"), "Emission sources", function(b) {
-    s <- b$display$sources
-    chg <- b$values$sources$change_pct
-    paste(vapply(seq_len(nrow(s)), function(i) {
-      item <- s$item[i]
-      icon <- if (item %in% names(source_icons)) icon_img(source_icons[[item]], "8mm") else ""
-      sprintf(
-        '<div class="emi"><table><tr><td class="mid"><div style="font-size:8.2pt">%s</div><div style="margin-top:1mm"><span class="big" style="font-size:12pt;color:#404040">%s</span> <span class="grey" style="font-size:6.6pt">thousand tonnes CO<sub>2</sub>eq</span></div><div style="font-size:7.4pt;margin-top:.8mm">%s</div></td><td style="width:11mm" class="r mid">%s</td></tr></table></div>',
-        if (item %in% names(source_labels)) source_labels[[item]] else item, s$value[i],
-        chg_since(chg[i], s$since[i], up_good = FALSE), icon
-      )
-    }, character(1)), collapse = "")
-  }, height = H$emi_sources),
-  src("outcome3.p8")
-)
+# D3: the three most emission-intensive products (rule R5)
+d3 <- get_block("outcome3.d3")
+d3_html <- if (!is_shown(d3)) {
+  paste0('<div class="o3-gt">Emissions intensity</div><div class="o3-un">the three most emission-intensive products</div>',
+         status_card(d3, "Emissions intensity", H$o3_emi))
+} else {
+  p <- d3$values$products
+  rows <- d3$display$rows
+  items <- vapply(seq_len(nrow(rows)), function(i) {
+    s <- p$series[[i]]
+    label <- rows$label[i]
+    if (!identical(rows$year[i], d3$display$year)) label <- paste0(label, o3_year(rows$year[i]))
+    sprintf('<div class="o3-ir2"><div><span>%s</span>%s</div><b>%s<small>kg CO<sub>2</sub>eq/kg</small></b></div>',
+            label, o3_intensity_svg(s$year, s$value, rows$first[i], rows$trend[i]), rows$value[i])
+  }, character(1))
+  trends <- rows$trend[!is.na(rows$trend)]
+  legend <- paste0(
+    sprintf('<span>Change since %s:</span>', BASELINE_YEAR),
+    '<span><u style="background:#3E8E2F"></u>Decrease</span><span><u style="background:#C8392B"></u>Increase</span>',
+    if ("stable" %in% trends) '<span><u style="background:#6B7780"></u>Stable</span>' else ""
+  )
+  paste0(
+    sprintf('<div class="o3-gt">Emissions intensity <span class="o3-y">(%s to %s)</span></div>', d3$display$from, d3$display$year),
+    '<div class="o3-un">the three most emission-intensive products</div>',
+    paste(items, collapse = ""),
+    sprintf('<div class="o3-il">%s</div>', legend)
+  )
+}
 
 cat_html(
-  '<table><tr>',
-  '<td style="width:23%;padding-right:3mm" class="c mid vr">', total, '</td>',
-  '<td style="width:45%;padding:0 4mm">', chart, '</td>',
-  '<td style="width:32%;border-left:.25mm solid #D9D9D9;padding-left:4mm">', on_farm, '</td>',
-  '</tr></table>'
+  '<div class="o3-em">',
+  '<div class="o3-e1">', d1_html, '</div>',
+  '<div class="o3-e2">', d2_html, status_badge(d2), '</div>',
+  '<div class="o3-e3">', d3_html, status_badge(d3), '</div>',
+  '</div>',
+  src("outcome3.d1", "outcome3.d2", "outcome3.d3")
 )
 ```
 
 ```{r o3-close, results='asis'}
-cat_html(page_close(PAGE_NOTES$o3, "L"))
+cat_html(page_close(side = "L", footer = FALSE))
 ```
 
 <!-- =====================================================================
      PAGE 4 — OUTCOME 4 · Livelihoods, poverty and inequality
+     Design: input/template/General_Outcome4_ASM_12_15_26.html
+     Spec:   input/template/2_Outcome4_target_design_and_spec.pdf
+     Neutral page (rule R1): no green or red, no region or World, no
+     targets. Every element keeps its place; without data it says "No data
+     available". A source line, linked to the AFS Data Platform, under each
+     section; no footer: references and notes are in the annex.
      ===================================================================== -->
 
 ```{r o4-open, results='asis'}
 cat_html(page_open(
   "#D9363B", "Livelihoods, poverty, and inequality",
   "This outcome refers to the ability of agrifood systems to generate decent employment, fair incomes and economic opportunities that support inclusive and resilient rural and agrifood communities.",
-  band = "OUTCOME 4. LIVELIHOODS, POVERTY, AND INEQUALITY", side = "R"
+  band = "OUTCOME 4. LIVELIHOODS, POVERTY, AND INEQUALITY", side = "R", class = "o4"
 ))
+o4_year <- function(y) if (has_val(y)) sprintf(' <span class="o4-y">(%s)</span>', y) else ""
+o4_nd <- function(size = "") sprintf('<div class="o4-hero%s">%s</div>', size, na_value())
 ```
 
 ```{r o4-employment, results='asis'}
-cat_html(sec("Employment in the agrifood system illustrates the sector's role in the economy and labour structure", first = TRUE))
+# A. Employment (A1 to A4)
+cat_html(sec('<b class="nx-lab">Employment.</b> How many people work in agrifood systems and who they are', first = TRUE))
 
-# "1 in N employed people" (the percentage when N would be 1)
-share_block <- function(path, title, sector_html) {
-  b <- get_block(path)
-  body <- show_block(b, title, function(b) {
-    n <- b$values$one_in_n
-    in_n <- has_val(n) && n > 1
-    head <- if (in_n) {
-      sprintf('<div><span class="big" style="font-size:26pt">1 <span style="font-size:11pt">in</span> %s</span></div><div class="people">%s %s</div>',
-              b$display$one_in_n, icon_img("person.png", "4.5mm"), icon_img("people-group.png", "4.5mm"))
-    } else {
-      sprintf('<div><span class="big" style="font-size:26pt">%s%%</span></div>', txt(b$display$value))
-    }
-    paste0(
-      head,
-      sprintf('<div class="stat">%semployed people in %s work in %s <span class="grey">(%s)</span></div>',
-              if (in_n) "" else "of ", REPORT_COUNTRY_NAME, sector_html,
-              if (in_n) sprintf("%s%%, %s", b$display$value, b$display$year) else b$display$year),
-      sprintf('<div style="font-size:8pt;margin-top:1.5mm">%s</div>', chg_since(b$values$change_pct, b$years$baseline))
-    )
-  }, height = H$share)
-  paste0(body, src(path))
+# A1: share of agrifood systems employment, first value, people
+a1 <- get_block("outcome4.a1")
+a1_html <- if (is_shown(a1)) {
+  d <- a1$display
+  paste0(
+    sprintf('<div class="o4-hero o4-xl">%s<small>%%</small></div>', txt(d$value)),
+    sprintf('<div class="o4-tx o4-big">of employed people in %s work in <b>agrifood systems</b>%s</div>', REPORT_COUNTRY_NAME, o4_year(d$year)),
+    if (has_val(d$first)) sprintf('<div class="o4-was o4-w2">%s in %s</div>', d$first, d$first_year) else "",
+    if (has_val(d$people)) sprintf('<div class="o4-sub"><b>%s %s</b> people%s</div>', d$people, d$people_unit, o4_year(d$people_year)) else ""
+  )
+} else {
+  paste0(o4_nd(" o4-xl"), sprintf('<div class="o4-tx o4-big">of employed people in %s work in <b>agrifood systems</b></div>', REPORT_COUNTRY_NAME))
 }
 
-women <- show_block(get_block("outcome4.p2"), "Women employed in agriculture", function(b) {
-  v <- b$values
-  men <- if (has_val(v$diff_than_men_pct)) {
-    sprintf('<br><b>%s%% %s</b> than men <span class="grey">(%s thousand)</span>',
-            fmt_num(abs(v$diff_than_men_pct), 1), if (v$diff_than_men_pct < 0) "less" else "more",
-            fmt_num(v$male, 0))
-  } else ""
-  paste0(
-    sprintf('<div class="c" style="margin-top:3mm"><span class="big" style="font-size:24pt">%s</span> <span style="font-size:12pt;font-weight:700;color:var(--k)">thousand</span></div>', txt(b$display$value)),
-    sprintf('<div class="stat c" style="margin-top:1.5mm">women in %s are employed in <b>agriculture</b> <span class="grey">(%s)</span>%s</div>',
-            REPORT_COUNTRY_NAME, b$display$year, men)
+# A2: structure of agrifood systems employment; A3: share of agriculture
+a2 <- get_block("outcome4.a2")
+a3 <- get_block("outcome4.a3")
+a2_html <- if (is_shown(a2)) {
+  d <- a2$display
+  sprintf(
+    '<div class="o4-tx o4-t0">Structure of <b>agrifood systems employment</b>%s</div><div class="o4-split"><i style="width:%.1f%%;background:%s"></i><i style="width:%.1f%%;background:#F0B3B5"></i></div><div class="o4-spl"><div><b>%s</b><span>Agriculture</span></div><div class="r"><b>%s</b><span>Off-farm agrifood activities</span><small>processing, trade, transport, food services</small></div></div>',
+    o4_year(d$year), a2$values$agriculture, O4_RED, a2$values$off_farm, d$agriculture, d$off_farm)
+} else {
+  sprintf('<div class="o4-tx o4-t0">Structure of <b>agrifood systems employment</b></div><div class="o4-mid">%s</div>', na_value())
+}
+a3_html <- if (is_shown(a3)) {
+  ts <- a3$values$time_series
+  paste0('<div class="o4-tx o4-t0">Share of <b>agriculture</b> in total employment</div>',
+         o4_line_svg(ts$year, ts$value, fmt_num(ts$value[1], 1), paste0(txt(a3$display$value), "%")))
+} else {
+  sprintf('<div class="o4-tx o4-t0">Share of <b>agriculture</b> in total employment</div><div class="o4-mid">%s</div>', na_value())
+}
+
+# A4: informal employment, men and women
+a4 <- get_block("outcome4.a4")
+a4_html <- if (is_shown(a4)) {
+  d <- a4$display
+  sx <- c(
+    if (has_val(d$men)) sprintf('<div>%s<b>%s</b><span>of men</span></div>', icon_img("men-o4.png", "5mm"), d$men),
+    if (has_val(d$women)) sprintf('<div>%s<b>%s</b><span>of women</span></div>', icon_img("women.png", "5mm"), d$women)
   )
-}, height = H$women)
+  paste0(
+    sprintf('<div class="o4-hero o4-xl">%s<small>%%</small></div>', txt(d$value)),
+    sprintf('<div class="o4-tx o4-big">of employed people in %s are in <b>informal employment</b>%s</div>', REPORT_COUNTRY_NAME, o4_year(d$year)),
+    if (length(sx) > 0) sprintf('<div class="o4-sx2">%s</div>', paste(sx, collapse = "")) else ""
+  )
+} else {
+  paste0(o4_nd(" o4-xl"), sprintf('<div class="o4-tx o4-big">of employed people in %s are in <b>informal employment</b></div>', REPORT_COUNTRY_NAME))
+}
 
 cat_html(
-  '<table class="box3"><tr>',
-  '<td style="width:36%">',
-  share_block("outcome4.p1", "Employment in agriculture", "<b>agriculture</b>"),
-  '<div style="margin-top:2mm"></div>',
-  share_block("outcome4.p3", "Employment in agrifood systems", "the <b>agrifood system</b>"),
-  '</td>',
-  '<td style="width:64%" class="mid">',
-  sprintf('<div class="c">%s &nbsp;&nbsp; %s &nbsp;&nbsp; %s</div>',
-          icon_img("farmer.png", "14mm"), icon_img("poultry-worker.png", "14mm"), icon_img("fisherwoman.png", "14mm")),
-  women, src("outcome4.p2"),
-  '</td></tr></table>'
-)
-```
-
-```{r o4-human-capital, results='asis'}
-cat_html(sec("Human capital and migration dynamics influence the skills base and labour supply supporting agrifood system activities"))
-
-schooling <- paste0(
-  '<div class="h2">Mean years of schooling</div>',
-  show_block(get_block("outcome4.p4"), "Mean years of schooling", function(b) {
-    sd <- b$values$by_sex
-    labels <- c(Total = "Both", Females = "Female", Males = "Male")
-    sd <- sd[sd$sex %in% names(labels), ]
-    sd <- sd[order(match(sd$sex, names(labels))), ]
-    paste0(
-      bar_target_svg(sprintf("%s (%s)", labels[sd$sex], sd$year), sd$value, b$values$target),
-      if (has_val(b$display$target_word)) sprintf(
-        '<div style="font-size:8.6pt;margin-top:2mm">Mean years of schooling is <b>%s</b> the <span style="color:#F0B429;font-weight:700">2030 target of %s years</span>.</div>',
-        b$display$target_word, b$values$target) else ""
-    )
-  }, height = H$schooling),
-  src("outcome4.p4")
+  '<div class="rbox o4-emp">',
+  '<div class="o4-c">', a1_html, status_badge(a1), '</div>',
+  '<div class="o4-c">', a2_html, status_badge(a2), '<div class="o4-hr"></div>', a3_html, status_badge(a3), '</div>',
+  '<div class="o4-c">', a4_html, status_badge(a4), '</div>',
+  '</div>'
 )
 
-o4_p5 <- get_block("outcome4.p5")
-migration <- paste0(
-  if (!is_shown(o4_p5)) '<div class="h2">Net migration rate</div>' else "",
-  show_block(o4_p5, "Net migration rate", function(b) {
-    ts <- b$values$time_series
-    paste0(
-      '<div style="font-size:8.6pt">For every 1,000 people,</div>',
-      sprintf('<div style="margin-top:1.5mm"><span class="big" style="font-size:20pt">%s</span> <span style="font-size:9pt">more %s <span class="grey">(%s)</span></span></div>',
-              txt(b$display$value), b$display$flow, b$display$year),
-      spark_svg(ts$year, ts$value),
-      sprintf('<div class="c" style="font-size:8.6pt;margin-top:2mm">%s</div>', chg_since(b$values$change_pct, b$years$baseline))
-    )
-  }, height = H$migration),
-  src("outcome4.p5")
-)
+# B. Who works in agriculture (B1, B2), a sub-entry of Employment
+cat_html('<div class="sec o4-dot"><b class="nx-lab">Who works in agriculture.</b> Women, men and young people in agricultural employment</div>')
 
-cat_html('<table><tr><td style="width:48%;padding-right:4mm" class="vr">', schooling, '</td><td style="padding-left:4mm">', migration, '</td></tr></table>')
+b1 <- get_block("outcome4.b1")
+b1_html <- if (is_shown(b1)) {
+  d <- b1$display
+  sprintf(
+    '<div class="o4-tx o4-t0">People employed in <b>agriculture</b>, by sex%s</div><div class="o4-wm">%s<div class="o4-split"><i style="width:%.1f%%;background:#7A4E9B"></i><i style="width:%.1f%%;background:#3F6B8C"></i></div>%s</div><div class="o4-spl"><div><b>%s</b><span>Women</span>%s</div><div class="r"><b>%s</b><span>Men</span></div></div>',
+    o4_year(d$year), icon_img("women.png", "4.6mm"), b1$values$women, b1$values$men %||% 0, icon_img("men-o4.png", "4.6mm"),
+    d$women, o4_pp_chip(d$change, d$trend, d$since), txt(d$men))
+} else {
+  sprintf('<div class="o4-tx o4-t0">People employed in <b>agriculture</b>, by sex</div><div class="o4-mid">%s</div>', na_value())
+}
+b2 <- get_block("outcome4.b2")
+b2_html <- paste0(
+  sprintf('<div class="o4-tx o4-t0"><b>Young people</b> aged 15 to 24 among people employed in agriculture%s</div>',
+          if (is_shown(b2)) o4_year(b2$display$year) else ""),
+  if (is_shown(b2)) paste0(sprintf('<b class="o4-h2">%s</b>', b2$display$value),
+                           o4_pp_chip(b2$display$change, b2$display$trend, b2$display$since))
+  else sprintf('<b class="o4-h2">%s</b>', na_value())
+)
+cat_html(
+  '<div class="o4-who">',
+  '<div>', b1_html, status_badge(b1), '</div>',
+  '<div class="o4-yo">', b2_html, status_badge(b2), '</div>',
+  '</div>',
+  src("outcome4.a1", "outcome4.a2", "outcome4.a3", "outcome4.a4", "outcome4.b1", "outcome4.b2")
+)
 ```
 
 ```{r o4-poverty, results='asis'}
-cat_html(sec("Income distribution and poverty outcomes reveal how equitably agrifood system transformations may reach different population groups"))
+# C. Poverty, earnings and inequality (C1, C2, C3)
+cat_html(sec('<b class="nx-lab">Poverty, earnings and inequality.</b> How poverty evolves and how income is distributed'))
 
-poverty <- paste0(
-  '<div class="h2">Poverty ratio</div>',
-  show_block(get_block("outcome4.p6"), "Poverty ratio", function(b) {
-    sprintf('<div style="margin-top:2.5mm"><span class="big" style="font-size:22pt">%s</span></div><div class="stat" style="margin-top:1.5mm">live below the poverty line of <b>%s</b> <span class="grey">(%s)</span></div>',
-            pct(txt(b$display$value)), b$display$line, b$display$year)
-  }, height = H$poverty),
-  src("outcome4.p6")
+c1 <- get_block("outcome4.c1")
+c1_head <- '<div class="o4-tx o4-t0 o4-in"><b>Poverty headcount ratio</b><small>share of the population living below each international poverty line (2021 PPP)</small></div>'
+c1_html <- if (is_shown(c1)) {
+  l <- c1$values$lines
+  paste0(c1_head, o4_poverty_svg(l),
+         sprintf('<div class="o4-pl">%s</div>', paste(vapply(l, function(x) sprintf('<span><u style="background:%s"></u>%s</span>', x$color, x$label), ""), collapse = "")))
+} else paste0(c1_head, sprintf('<div class="o4-mid c">%s</div>', na_value()))
+
+c2 <- get_block("outcome4.c2")
+c2_html <- paste0(
+  sprintf('<div class="o4-tx o4-t0 o4-in"><b>Gender income gap</b>%s</div>', if (is_shown(c2)) o4_year(c2$display$year) else ""),
+  if (is_shown(c2)) sprintf('<div class="o4-mid"><div class="o4-hero">%s<small>%%</small></div><div class="o4-tx">%s earned per hour by women employees than by men employees</div></div>',
+                            txt(c2$display$value), c2$display$word)
+  else sprintf('<div class="o4-mid">%s</div>', o4_nd())
 )
 
-o4_p7 <- get_block("outcome4.p7")
-gini <- paste0(
-  if (!is_shown(o4_p7)) '<div class="h2">Gini index</div>' else "",
-  show_block(o4_p7, "Gini index", function(b) {
-    v <- b$values$latest_value
-    pos <- max(8, min(92, v))
-    paste0(
-      sprintf('<div style="font-size:9pt;line-height:1.4">The country has a <b>%s level of income inequality.</b></div>', b$display$inequality_level),
-      sprintf('<div class="grey" style="font-size:7.4pt;margin:2.5mm 0 .5mm">Gini index (%s):</div>', b$display$year),
-      sprintf('<div style="position:relative;height:5.5mm;font-size:7pt"><span style="position:absolute;left:0;bottom:.4mm">0</span><span style="position:absolute;left:%s%%;transform:translateX(-50%%);bottom:0;font-size:10.5pt;font-weight:900">%s</span><span style="position:absolute;right:0;bottom:.4mm">100</span></div>',
-              fmt_num(pos, 1), fmt_num(v, 0)),
-      sprintf('<div style="position:relative;height:4.5mm;background:#D9D9D9;border-radius:.5mm"><div style="position:absolute;left:%s%%;top:0;width:.8mm;height:4.5mm;background:#404040"></div></div>',
-              fmt_num(max(0, min(99, v)), 1)),
-      '<table><tr><td class="grey" style="font-size:6.4pt;line-height:1.3">Low<br>inequality</td><td class="grey r" style="font-size:6.4pt;line-height:1.3">High<br>inequality</td></tr></table>'
-    )
-  }, height = H$gini),
-  src("outcome4.p7")
+c3 <- get_block("outcome4.c3")
+c3_html <- paste0(
+  sprintf('<div class="o4-tx o4-t0 o4-in"><b>Gini index</b> of income inequality%s</div>', if (is_shown(c3)) o4_year(c3$display$year) else ""),
+  if (is_shown(c3) && has_number(c3)) sprintf('<div class="o4-mid"><div class="o4-hero">%s</div>%s</div>', txt(c3$display$value),
+                                              o4_scale_html(c3$values$latest_value, "100<br>maximum inequality", "0<br>perfect equality"))
+  else sprintf('<div class="o4-mid">%s</div>', o4_nd())
 )
 
-o4_p8 <- get_block("outcome4.p8")
-protection <- paste0(
-  '<div class="h2">Social protection coverage</div>',
-  sprintf('<div style="margin:1mm 0">%s</div>', icon_img("social-protection.png", "7mm")),
-  show_block(o4_p8, "Social protection coverage", function(b) {
-    sprintf('<div><span class="big" style="font-size:22pt">%s</span></div><div class="stat" style="margin-top:1.5mm">covered by social protection and labour programmes <span class="grey">(%s)</span></div>',
-            pct(txt(b$display$value)), b$display$year)
-  }, height = H$protection),
-  src("outcome4.p8")
+cat_html(
+  '<div class="o4-pov">',
+  '<div>', c1_html, status_badge(c1), '</div>',
+  '<div class="c">', c2_html, status_badge(c2), '</div>',
+  '<div class="c">', c3_html, status_badge(c3), '</div>',
+  '</div>',
+  src("outcome4.c1", "outcome4.c2", "outcome4.c3")
 )
+```
 
-cat_html('<table class="box3"><tr><td style="width:33%">', poverty, '</td><td style="width:34%">', gini, '</td><td style="width:33%">', protection, '</td></tr></table>')
+```{r o4-land, results='asis'}
+# D. Land, infrastructure and services (D1 to D5)
+cat_html(sec('<b class="nx-lab">Land, infrastructure and services.</b> How land is distributed and what rural people have access to'))
+
+# D1: holdings by size group (rule R9); the sentence compares large and small
+d1 <- get_block("outcome4.d1")
+d1_html <- if (is_shown(d1)) {
+  d <- d1$display
+  g <- d$groups
+  # "12.9%" and " and hold <b>44.5 million hectares</b>" of one group
+  share <- function(key) g$number_share[g$group == key]
+  hold <- function(key) {
+    a <- g$area[g$group == key]
+    if (isTRUE(d$has_area) && has_val(a)) sprintf(" and hold <b>%s</b>", a) else ""
+  }
+  has_large <- has_val(share("large"))
+  has_small <- has_val(share("small"))
+  sentence <- if (has_large && has_small) {
+    sprintf("<b>Agricultural holdings</b> of 50 ha and more are %s of all holdings%s; holdings of under 5 ha are %s%s",
+            share("large"), hold("large"), share("small"), hold("small"))
+  } else if (has_large) {
+    sprintf("<b>Agricultural holdings</b> of 50 ha and more are %s of all holdings%s", share("large"), hold("large"))
+  } else if (has_small) {
+    sprintf("<b>Agricultural holdings</b> of under 5 ha are %s of all holdings%s", share("small"), hold("small"))
+  } else "<b>Agricultural holdings</b> by size"
+  segs <- paste(sprintf('<i style="width:%.1f%%;background:%s">%s</i>', g$width, g$color,
+                        ifelse(!is.na(g$number_share) & g$width >= 8, g$number_share, "")), collapse = "")
+  area_row <- if (isTRUE(d$has_area)) paste0(
+    '<div class="o4-ll">Share of the land area of holdings</div><div class="o4-lg">',
+    paste(sprintf('<div><b>%s</b><p><u style="background:%s"></u><span>%s</span></p><small>%s</small></div>',
+                  ifelse(is.na(g$area_share), "n/a", g$area_share), g$color, g$label, g$range), collapse = ""),
+    '</div>') else paste0(
+    '<div class="o4-lg">',
+    paste(sprintf('<div><p><u style="background:%s"></u><span>%s</span></p><small>%s</small></div>', g$color, g$label, g$range), collapse = ""),
+    '</div>')
+  paste0(
+    sprintf('<div class="o4-tx o4-t0 o4-big">%s%s</div>', sentence, o4_year(d$year)),
+    sprintf('<div class="o4-ll">Share of holdings</div><div class="o4-split o4-l3">%s</div>', segs),
+    area_row
+  )
+} else {
+  sprintf('<div class="o4-tx o4-t0 o4-big"><b>Agricultural holdings</b> by size</div><div class="o4-ll">%s</div>', na_value())
+}
+
+#' One tile of D: title, then the content or "No data available"
+tile <- function(b, title, render) {
+  body <- if (is_shown(b) && has_number(b)) render(b) else sprintf('<b class="o4-h2">%s</b>', na_value())
+  sprintf('<div>%s%s%s</div>', title(b), body, status_badge(b))
+}
+yr <- function(b) if (is_shown(b)) o4_year(b$display$year) else ""
+
+d2 <- tile(get_block("outcome4.d2"),
+  function(b) sprintf('<div class="o4-tx o4-t0 o4-in"><b>Access to electricity</b>%s</div>', yr(b)),
+  function(b) {
+    r <- b$display$rows
+    sprintf('<div class="o4-ru">%s</div>', paste(sprintf(
+      '<span>%s</span><div><i style="width:%.1f%%%s"></i></div><b>%s</b>', r$label, r$width,
+      ifelse(r$key == "urban", ";background:#F0B3B5", ""), r$value), collapse = ""))
+  })
+d3 <- tile(get_block("outcome4.d3"),
+  function(b) sprintf('<div class="o4-tx o4-t0 o4-in"><b>Farm infrastructure index</b>%s<small>storage, irrigation, market data and banking</small></div>', yr(b)),
+  function(b) paste0(sprintf('<b class="o4-h2">%s</b>', txt(b$display$value)), o4_scale_html(b$values$latest_value, "100<br>most developed")))
+d4 <- tile(get_block("outcome4.d4"),
+  function(b) sprintf('<div class="o4-tx o4-t0 o4-in"><b>Coverage of essential health services</b> index%s</div>', yr(b)),
+  function(b) paste0(sprintf('<b class="o4-h2">%s</b>', txt(b$display$value)), o4_scale_html(b$values$latest_value, "100<br>full coverage")))
+d5 <- tile(get_block("outcome4.d5"),
+  function(b) sprintf('<div class="o4-tx o4-t0 o4-in"><b>Mean years of schooling</b> of people aged 25 and over%s</div>', yr(b)),
+  function(b) sprintf('<b class="o4-h2">%s</b><div class="o4-was">years</div>', txt(b$display$value)))
+
+cat_html(
+  '<div class="o4-land">',
+  '<div>', d1_html, status_badge(d1), '</div>',
+  '<div class="o4-t4">', d2, d3, d4, d5, '</div>',
+  '</div>',
+  src("outcome4.d1", "outcome4.d2", "outcome4.d3", "outcome4.d4", "outcome4.d5")
+)
+```
+
+```{r o4-protection, results='asis'}
+# E. Social protection (E1, E2, E3)
+cat_html(sec('<b class="nx-lab">Social protection.</b> How much support reaches people and how much it adds to their income'))
+
+ring_item4 <- function(path, sentence) {
+  b <- get_block(path)
+  shown <- is_shown(b) && has_number(b)
+  d <- b$display
+  sprintf('<div class="o4-rg">%s<div><div class="o4-tx">%s%s</div><div class="o4-was">%s</div>%s</div></div>',
+          o4_ring_svg(if (shown) b$values$latest_value else NA, if (shown) d$value else NA),
+          sentence, if (shown) o4_year(d$year) else "",
+          if (!shown) "No data available" else if (has_val(d$first)) sprintf("%s in %s", d$first, d$first_year) else "&nbsp;",
+          status_badge(b))
+}
+e3 <- get_block("outcome4.e3")
+e3_html <- sprintf('<div class="c o4-rem"><b class="o4-h2">%s</b><div class="o4-tx">of GDP is received as <b>remittances</b>%s</div>%s</div>',
+                   if (is_shown(e3) && has_number(e3)) paste0(e3$display$value, "%") else na_value(),
+                   if (is_shown(e3)) o4_year(e3$display$year) else "", status_badge(e3))
+
+cat_html(
+  '<div class="o4-sp">',
+  ring_item4("outcome4.e1", "of the population is covered by <b>labour market programs</b>"),
+  ring_item4("outcome4.e2", "<b>Adequacy of benefits</b>: benefits received as a share of the income or consumption of beneficiary households"),
+  e3_html,
+  '</div>',
+  src("outcome4.e1", "outcome4.e2", "outcome4.e3")
+)
 ```
 
 ```{r o4-close, results='asis'}
-cat_html(page_close(PAGE_NOTES$o4, "R"))
+cat_html(page_close(side = "R", footer = FALSE))
 ```
 
 <!-- =====================================================================
@@ -1185,13 +1362,20 @@ for (o in names(ANNEX_GROUPS)) {
   }
 }
 
-# Notes by outcome, printed after the sources (Outcome 1 has no notes on its
-# page, rule R6)
+# Notes by outcome, printed after the sources (Outcomes 1 to 4 have no notes
+# on their page)
 o1_region <- NA
 for (p in c("outcome1.b_crops", "outcome1.b_livestock")) {
   b <- get_block(p)
   if (!has_val(o1_region) && is_shown(b) && has_val(b$display$region_name)) o1_region <- b$display$region_name
 }
+o3_region <- NA
+for (p in c("outcome3.c2", "outcome3.c3")) {
+  b <- get_block(p)
+  l <- if (is_shown(b)) b$values$line else NULL
+  if (!has_val(o3_region) && !is.null(l) && "region" %in% l$key) o3_region <- l$label[l$key == "region"]
+}
+if (!has_val(o3_region) && is_shown(get_block("outcome3.c1"))) o3_region <- get_block("outcome3.c1")$display$region_name
 o2_region <- NA
 for (p in c("outcome2.c1", "outcome2.c2", "outcome2.b4")) {
   b <- get_block(p)
@@ -1214,6 +1398,28 @@ ANNEX_NOTES <- list(
     if (is_shown(get_block("outcome2.b4")) && is.null(get_block("outcome2.b4")$values$line))
       "Cost of a healthy diet: the platform has no regional or World value for this year, so no position line is shown.",
     "2030 targets are the global SCOPE targets (Table A1, updated 25 November 2026), the same for every country; regional and income benchmarks are not used. &ldquo;Target met&rdquo; is shown when the latest value meets the target. The stunting target (40% fewer stunted children) and the anaemia target (50% less than in 2012) are set against a baseline and are not tested."
+  ),
+  outcome3 = c(
+    "Agricultural land is cropland (arable land and permanent crops) plus permanent meadows and pastures. Shares and areas are those published for each category, not computed. Arable land and permanent crops are not yet in the AFS Data Platform: their rows ask for the indicator to be replaced.",
+    sprintf("Changes of land area are point to point from %s to the latest year with data and are shown in grey: more or less agricultural land has no single meaning. Stable means within plus or minus %s%%.", BASELINE_YEAR, STABLE_BAND),
+    "2030 targets: key biodiversity areas covered by protected areas, terrestrial and freshwater, 83% (the &ldquo;target met or almost met&rdquo; threshold of SDG 15.1.2 in the UN SDG Progress Chart Technical Note 2022, applied to 2030); fish stocks within biologically sustainable levels, 90% (FAO operational target; the SDG 14.4 deadline of 2020 is applied to 2030). &ldquo;Target met&rdquo; is shown when the latest value is equal to or above the target. Forest area has no target.",
+    "Cropland nutrient use efficiency: share of the nutrients applied to cropland that is removed with the harvest (FAOSTAT Cropland Nutrient Balance). The SCOPE target range for nitrogen is 50 to 90%.",
+    "Level of water stress (SDG 6.4.2): freshwater withdrawal as a proportion of available freshwater resources, after environmental flow requirements; the part caused by agriculture counts agricultural withdrawals only.",
+    if (has_val(o3_region)) sprintf("The position lines and the regional markers compare %s with %s and the World, in the same year, as published by the sources. Each line runs from the lowest to the highest of the values shown.", REPORT_COUNTRY_NAME, o3_region),
+    "The region is the M49 intermediate region of the country when it has one, otherwise its sub-region. Regional values are never computed: when the source publishes none, the region is not shown.",
+    sprintf("Emissions are in million tonnes CO<sub>2</sub>eq (AR5). Components: farm gate, land-use change, pre- and post-production; shares are over total agrifood systems emissions. A rise of total emissions is shown in red, a fall in green, stable (plus or minus %s%%) in grey.", STABLE_BAND),
+    sprintf("Emissions intensity: the three products with the highest intensity in the latest year among those with data, in kg CO<sub>2</sub>eq per kg of product; the marker colour compares the latest year with %s.", BASELINE_YEAR)
+  ),
+  outcome4 = c(
+    "Agrifood systems employment is agricultural employment plus non-agricultural (off-farm) employment in agrifood systems: food processing, trade, transport and food services (FAOSTAT Employment Indicators, ILO modelled estimates). Agriculture includes forestry and fishing.",
+    sprintf("Only the shares of women and of young people (15 to 24 years) in agricultural employment show a change, in percentage points from %s to the latest year, in grey; stable means a relative change within plus or minus %s%%. Other elements show their first value since %s or the latest value only. Shares of women, men and young people are computed from the numbers of people employed in agriculture.", BASELINE_YEAR, STABLE_BAND, BASELINE_YEAR),
+    "Informal employment (SDG 8.3.1) covers the whole economy, not only agrifood systems.",
+    "Poverty headcount ratios use the international poverty lines of USD 3.00, USD 4.20 and USD 8.30 a day (2021 PPP).",
+    "Gender income gap: (1 minus the average hourly earnings of women employees divided by those of men employees) x 100, in the latest year with both values (SDG 8.5.1, employees of the whole economy).",
+    "Gini index: 0 is perfect equality and 100 is maximum inequality.",
+    "Agricultural holdings: size groups under 5 ha, 5 to under 50 ha, and 50 ha and more, from the latest agricultural census; holdings without land are excluded. The area of holdings may include forest and other land that is not agricultural land.",
+    "Farm infrastructure index: crop storage facilities, irrigation infrastructure, access to market data and banking (expert assessment, Economist Global Food Security Index), from 0 to 100. Coverage of essential health services: SDG 3.8.1 index, from 0 to 100.",
+    "Social protection: share of the population covered by labour market programs (SDG 1.3.1), and adequacy of benefits, the benefits received as a share of the income or consumption of beneficiary households."
   )
 )
 notes_html <- paste(vapply(names(ANNEX_NOTES), function(o) {

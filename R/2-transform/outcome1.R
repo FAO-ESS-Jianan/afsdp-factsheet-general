@@ -93,7 +93,7 @@ o1_a3 <- function(ctx) {
 # ---- B. Production mix ---------------------------------------------------------
 
 #' Region of the yield comparison: see compare_region() in utils.R
-yield_region <- function(ctx, yield_uids) compare_region(ctx, yield_uids)
+yield_region <- function(ctx, yield_uids) compare_region(ctx)
 
 #' Rule R2: marker positions (0-100) on a strip from lo to hi; markers less
 #' than MIN_GAP apart are moved apart symmetrically

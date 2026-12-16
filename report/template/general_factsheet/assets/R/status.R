@@ -7,6 +7,9 @@
 #   ok, partial, threshold  -> the block is drawn; a missing part shows "n/a"
 #   no_data                 -> "No data available for <country>"
 #   not_available           -> "Not available in the AFS Data Platform yet"
+#   no_uid                  -> "No afs_uid given: please replace the indicator"
+#                              (the design asks for an indicator that is not in
+#                              the platform)
 #   error                   -> "Could not be computed"
 # A block that fails while being drawn is shown as "error"; the report is
 # still rendered.
@@ -36,6 +39,7 @@ status_message <- function(status) {
   switch(status,
     no_data       = sprintf("No data available for %s.", COUNTRY_NAME),
     not_available = "Not available in the AFS Data Platform yet.",
+    no_uid        = "No afs_uid given: please replace the indicator.",
     error         = "This indicator could not be computed.",
     sprintf("No data available for %s.", COUNTRY_NAME)
   )
@@ -84,7 +88,7 @@ show_block <- function(b, title, render, height = NULL) {
 status_inline <- function(b) {
   status <- if (is.null(b)) "no_data" else b$status
   sprintf('<span class="status-inline">%s</span>',
-          if (status == "not_available") "not available" else "no data")
+          switch(status, not_available = "not available", no_uid = "no afs_uid: replace the indicator", "no data"))
 }
 
 

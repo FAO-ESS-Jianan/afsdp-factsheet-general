@@ -9,6 +9,9 @@
 #             "no_data"       the platform has the indicator, not this country
 #             "not_available" the platform does not have the indicator, or the block is
 #                             not computed for now (see note)
+#             "no_uid"        the design asks for an indicator that has no
+#                             afs_uid: the report asks to replace it
+#                             (block_no_uid(); also used for a part of a block)
 #             "error"         the computation failed (see note)
 #   note      why the status is not "ok" (or a remark on how it was computed)
 #   values    raw numbers and time series (for charts and rules)
@@ -283,21 +286,27 @@ compare_areas <- function(ctx, uid, m, digits = 1) {
 }
 
 
-# ---- Reference region (Outcomes 1 and 2) -------------------------------------
+# ---- Reference region (whole factsheet) --------------------------------------
 
-#' Region compared with the country: the M49 intermediate region (e.g. South
-#' America) when it has data for any of `uids`, otherwise the sub-region (e.g.
-#' Latin America and the Caribbean). Returns list(level, code, name) or NULL.
-compare_region <- function(ctx, uids) {
-  has_data <- function(level) {
-    d <- ctx$data[[level]]
-    !is.null(d) && any(uids %in% names(d))
+#' Region compared with the country, the same for every indicator: the M49
+#' intermediate region when the country belongs to one (e.g. South America),
+#' otherwise its sub-region (e.g. Western Europe). The choice does not depend
+#' on the data: when the chosen region has no value for an indicator, the
+#' region is left out of that element (regional values are never computed, and
+#' no other region is taken instead). Returns list(level, code, name) or NULL.
+compare_region <- function(ctx) {
+  for (level in c("intermediate_region", "sub_region")) {
+    if (!is.na(ctx$areas[[level]]$code %||% NA)) return(c(list(level = level), ctx$areas[[level]]))
   }
-  levels <- c("intermediate_region", "sub_region")
-  levels <- levels[vapply(levels, function(l) !is.na(ctx$areas[[l]]$code %||% NA), logical(1))]
-  if (length(levels) == 0) return(NULL)
-  chosen <- Find(has_data, levels) %||% levels[1]
-  c(list(level = chosen), ctx$areas[[chosen]])
+  NULL
+}
+
+#' Value of the reference region (compare_region()) for one sub-indicator in
+#' one year, as published by the platform; NA when there is none
+region_value <- function(ctx, uid, year) {
+  region <- compare_region(ctx)
+  if (is.null(region) || is.na(year)) return(NA_real_)
+  value_in(get_series(ctx$data[[region$level]], uid), year)
 }
 
 #' Position line (Outcome 2, rule R3): country, region and World on one line.
@@ -310,12 +319,12 @@ compare_region <- function(ctx, uids) {
 position_line <- function(ctx, uid, year, country_value, digits = 1, suffix = "",
                           pad = 0.22, min_gap = 25) {
   if (is.na(year) || is.na(country_value)) return(NULL)
-  region <- compare_region(ctx, uid)
+  region <- compare_region(ctx)
   pts <- tibble(
     key   = c("country", "region", "world"),
     label = c(ctx$meta$name, region$name %||% NA_character_, ctx$areas$world$name %||% "World"),
     value = c(country_value,
-              if (is.null(region)) NA_real_ else value_in(get_series(ctx$data[[region$level]], uid), year),
+              region_value(ctx, uid, year),
               value_in(get_series(ctx$data$world, uid), year))
   ) |> filter(!is.na(value))
   if (nrow(pts) < 2) return(NULL)
@@ -381,6 +390,11 @@ block_no_data <- function(note = "No data for this country between 2015 and 2025
   new_block("no_data", note)
 }
 block_not_available <- function(note) new_block("not_available", note)
+
+#' The design asks for an indicator that has no afs_uid in the platform: the
+#' report says so, so that the indicator is replaced
+#' @param what name of the missing indicator(s)
+block_no_uid <- function(what) new_block("no_uid", paste("No afs_uid for:", paste(what, collapse = ", ")))
 
 #' Status and note of a block from its main status and the missing parts
 block_status <- function(main = "ok", missing = character(), remark = NA_character_) {

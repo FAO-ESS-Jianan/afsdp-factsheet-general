@@ -23,7 +23,7 @@ It is written for the people who maintain the factsheet and for AI assistants th
    Also in `input/template/`: the requested changes by outcome (`Modification_by_outcome_*.xlsx`), the notes for the annex (`Notes_for_annex_*.docx`) and the 2030 targets and benchmarks (`TableA1_benchmarks_update_11_25_26.xlsx`). The date in each file name is its version; the latest one is the one in force.
 4. **Built on the AFS DP template.** The code started from the AFS DP data specialist template (download, extract, analyse in R). Its guide to the data is kept in [doc/AFSDP_data_guide.md](doc/AFSDP_data_guide.md).
 
-**Status (December 2026).** Outcomes 1 and 2 follow their updated designs. Outcomes 3, 4 and the cross-cutting pages are computed and rendered; their new designs of 15 December 2026 are in `input/template/` and still to be applied.
+**Status (December 2026).** Outcomes 1 to 4 follow their updated designs. The cross-cutting page is computed and rendered; its new design of 15 December 2026 is in `input/template/` and still to be applied.
 
 ---
 
@@ -48,7 +48,11 @@ Requirements: R 4.6 or later with `tidyverse`, `arrow`, `httr2`, `cli`, `here`, 
 2. First time, or for new data: run Step 1 by hand in `main.R` (it is inside `if (FALSE)`).
 3. Source `main.R` (`Ctrl` + `Shift` + `S`). It runs Steps 2 to 4.
 
-To render only some countries, set `countries` at the top of `R/3-Render-report.R` (for example `c("CHL", "CHN")`; `NULL` = all). To render one country by hand:
+To render only some countries, set `countries` at the top of `R/3-Render-report.R` (for example `c("CHL", "CHN")`; `NULL` = all).
+
+To test the page of one outcome, set `test_outcome` in `R/3-Render-report.R` (for example `4`). The script then picks the test countries from `data/2_processed/status_overview.csv`: CHL (the country of the designs), the countries with the most and the least data in that outcome, and for each section a country that has no data in the whole section. They are rendered with the status badges to `output/outcome<N>_test/`, with `test_countries.csv` saying why each country was chosen.
+
+To render one country by hand:
 
 ```sh
 quarto render report/template/general_factsheet/general_factsheet_report.qmd -P iso3c:CHL
@@ -93,8 +97,8 @@ The transform turns the data of each country into **blocks**, one per element of
 |---|---|---|
 | `R/2-transform/outcome1.R` | 1. Pre- and post-production | `a1`–`a3` output, productivity, value added; `b_crops`, `b_livestock` production mix and yields against the region; `c_fish`, `c_forest`; `d_fert`, `d_pest`, `d_water_share`, `d_water_eff` |
 | `R/2-transform/outcome2.R` | 2. Food, nutrition and health | `a1`–`a3` hunger and food insecurity; `b1`–`b5` food supply and diets; `c1`–`c3` nutrition; `d1`, `d2` safe water and food waste |
-| `R/2-transform/outcome3.R` | 3. Environment and natural resources | `p1_2_3` land use and forest, `p4` water stress, `p5`, `p6_7`, `p8` |
-| `R/2-transform/outcome4.R` | 4. Livelihoods, poverty and inequality | `p1`–`p8` employment, schooling, migration, poverty |
+| `R/2-transform/outcome3.R` | 3. Environment and natural resources | `a1_2` agricultural land and its categories, `a3` land trend; `b1` forest, `b2`, `b3` key biodiversity areas, `b4` fish stocks; `c1` nutrient use efficiency, `c2`, `c3` water stress; `d1` emissions, `d2` by component, `d3` emissions intensity |
+| `R/2-transform/outcome4.R` | 4. Livelihoods, poverty and inequality | `a1`–`a4` employment (agrifood systems, structure, agriculture, informal); `b1`, `b2` women, men and young people in agriculture; `c1` poverty, `c2` gender income gap, `c3` Gini; `d1` holdings by size, `d2`–`d5` electricity, farm infrastructure, health services, schooling; `e1`–`e3` social protection and remittances |
 | `R/2-transform/outcome_cross.R` | Cross-cutting | `s*` socio-economic profile tiles; `p*` resilience and means of implementation |
 | `R/2-transform/targets.R` | — | 2030 targets (same for every country), from Table A1 |
 | `R/2-transform/links.R` | — | Links from each block to its indicators on the AFS Data Platform |
@@ -111,6 +115,7 @@ Each outcome file ends with two lists: `outcome*_blocks` (the function of each b
 | `threshold` | Only a text value such as `<2.5` is published |
 | `no_data` | The platform has the indicator, but not for this country |
 | `not_available` | The platform does not have the indicator, or the block is not computed yet |
+| `no_uid` | The design asks for an indicator that has no `afs_uid` in the platform: the page says "No afs_uid given: please replace the indicator" |
 | `error` | The computation failed (see `note`) |
 
 To look at one country:
@@ -177,4 +182,5 @@ afsdp-factsheet-general/
 - Identify data only by the three keys: `afs_uid` (sub-indicator), `afs_m49_code` (area, as text: `"152"`), `afs_year`.
 - Country names and groups come from `dim_area` (FAO NOCS), region names from `dim_region`; never from the source's `area_name`.
 - The page shows only what the platform has: when data is missing, set the right status and note; do not hard-code values.
+- One reference region for the whole factsheet (`compare_region()` in `R/2-transform/utils.R`): the M49 intermediate region when the country has one, otherwise its sub-region. Regional values are only those published by the platform, never computed; when the region has no value, it is left out.
 - Keep `data/` and `output/` out of git.

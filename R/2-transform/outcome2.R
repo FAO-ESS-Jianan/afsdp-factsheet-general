@@ -35,18 +35,6 @@ KCAL_PER_G <- c(carbohydrates = 4, fat = 9, protein = 4)
 #' TRUE for text values such as "<2.5" (afs_value empty)
 is_below_text <- function(s) is.na(s$value) & grepl("^\\s*<", s$text %||% "")
 
-#' Add the 2030 target of `uid` (targets.R) to a block that has data
-#' @param value latest value; text: threshold text such as "<2.5" when value is NA
-add_target <- function(b, uid, value, text = NA_character_) {
-  if (!b$status %in% c("ok", "partial", "threshold")) return(b)
-  t <- target_check(uid, value, text)
-  if (is.null(t)) return(b)
-  b$values$target <- t
-  b$display$target <- t$text
-  b$display$target_met <- t$met
-  b
-}
-
 #' Latest value of a series, one decimal (or its threshold text) and its year
 latest_part <- function(ctx, uid, digits = 1, scale = 1) {
   m <- metric(ctx, uid)

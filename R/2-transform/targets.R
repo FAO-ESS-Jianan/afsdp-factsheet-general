@@ -35,6 +35,11 @@ TARGETS <- tribble(
   "146", "at_least", 60,     "2030 target: at least 60%",                    # exclusive breastfeeding
   "149", "at_least", 90,     "2030 target: at least 90%",                    # minimum dietary diversity, women
   "636", "above",    99,     "2030 target: above 99%",                       # safely managed drinking water
+  # Outcome 3. Protected environment and natural resources. Table A1 writes
+  # ">83"; the design (rule R1) counts a value equal to the target as met.
+  "680", "at_least", 83,     "2030 target: 83%",                             # terrestrial key biodiversity areas protected
+  "679", "at_least", 83,     "2030 target: 83%",                             # freshwater key biodiversity areas protected
+  "683", "at_least", 90,     "2030 target: 90%",                             # fish stocks within sustainable levels
   # Outcome 4. Livelihoods, poverty and inequality
   "720", "at_least", 12,     "2030 target: 12 years",                        # mean years of schooling
   "721", "at_least", 12,     "2030 target: 12 years",
@@ -66,4 +71,16 @@ target_check <- function(uid, value = NA_real_, text = NA_character_) {
     }
   }
   list(uid = uid, rule = t$rule, value = t$value, text = t$text, met = met)
+}
+
+#' Add the 2030 target of `uid` to a block that has data (Outcomes 2 and 3)
+#' @param value latest value; text: threshold text such as "<2.5" when value is NA
+add_target <- function(b, uid, value, text = NA_character_) {
+  if (!b$status %in% c("ok", "partial", "threshold")) return(b)
+  t <- target_check(uid, value, text)
+  if (is.null(t)) return(b)
+  b$values$target <- t
+  b$display$target <- t$text
+  b$display$target_met <- t$met
+  b
 }
