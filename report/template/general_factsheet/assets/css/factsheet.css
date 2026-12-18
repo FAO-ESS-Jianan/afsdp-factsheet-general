@@ -163,6 +163,18 @@ main.content,#quarto-content,#quarto-document-content{max-width:none;margin:0;pa
 .annex .yr{white-space:nowrap;color:#5B6B78}
 .refs{font-size:7.4pt;line-height:1.45;margin:0;padding-left:4mm}
 .refs li{margin-bottom:1mm}
+/* Notes page: general notes, then one group per outcome in its colour */
+.notes-cols{column-count:2;column-gap:7mm}
+.notes-grp{margin:0 0 2.6mm}
+.notes-grp h2{font-size:8.2pt;font-weight:900;color:#1F2F3A;margin:0 0 1mm;padding:0 0 0 2.5mm;border:0;border-left:.9mm solid var(--c);break-after:avoid}
+.notes{font-size:7.1pt;line-height:1.38;color:#404040;margin:0;padding-left:4mm}
+.notes li{margin-bottom:.5mm;break-inside:avoid}
+/* Review box on the Notes page (SHOW_REVIEW_NOTES): draft only */
+.notes-review{margin:4mm 0 0;padding:2.5mm 3.5mm;border:.35mm dashed #C0504D;background:#FFF8E5;font-size:7.1pt;line-height:1.38;color:#404040}
+.notes-review h2{font-size:8.2pt;font-weight:900;color:#C0504D;margin:0 0 1.2mm;padding:0;border:0}
+.notes-review h2 span{font-weight:400;font-size:7.1pt}
+.notes-review ol{margin:0;padding-left:4.5mm}
+.notes-review li{margin-bottom:.8mm;break-inside:avoid}
 
 /* ---- Outcome 1 (input/template/General_Outcome1_ASM_14_24_26.html) ----
    Classes "nx-" come from the design. Rules that change shared classes are

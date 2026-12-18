@@ -18,7 +18,7 @@
 #   R4  emission change: trend_class(), red up, green down
 #   R5  emissions intensity: rank by the latest value, first three with data
 #   R7  each element uses the latest year of its own series
-#   Region: compare_region() (intermediate region, else sub-region), values
+#   Region: compare_region() (sub-region, else region), values
 #   only as published by the platform, never computed
 #
 # Not in the platform: the shares of arable land and permanent crops (open
@@ -168,18 +168,19 @@ o3_b4 <- function(ctx) ring_block(ctx, "683")
 # c1: cropland nutrient use efficiency. Regional marker (rule R10) only when
 # the reference region has a published value in the same year.
 o3_c1 <- function(ctx) {
-  region <- compare_region(ctx)
   rows <- imap(O3_NUTRIENTS, function(uid, name) {
     m <- metric(ctx, uid)
     if (!m$status %in% c("ok")) return(NULL)
     tibble(key = uid, label = name, value = m$latest_value, year = m$latest_year,
-           region_value = region_value(ctx, uid, m$latest_year),
            unit = m$unit, source = m$source, flag = m$flag)
   }) |> compact() |> bind_rows()
   if (nrow(rows) == 0) return(block_no_data())
+  # One region for the three nutrients: sub-region, else region
+  region <- compare_region(ctx, rows$key, rows$year)
+  rows$region_value <- map2_dbl(rows$key, rows$year, \(u, y) region_value(ctx, u, y, region))
 
   missing <- c(setdiff(names(O3_NUTRIENTS), rows$label),
-               if (!is.null(region) && all(is.na(rows$region_value))) "regional value")
+               if (all(is.na(rows$region_value))) "regional value")
   st <- block_status("ok", missing)
   year <- max(rows$year)
   has_region <- any(!is.na(rows$region_value))
@@ -330,10 +331,10 @@ outcome3_uids <- list(
   b2   = c(`terrestrial key biodiversity areas` = "680"),
   b3   = c(`freshwater key biodiversity areas` = "679"),
   b4   = c(`fish stocks` = "683"),
-  c1   = unname(O3_NUTRIENTS),
+  c1   = setNames(unname(O3_NUTRIENTS), c("nutrient use efficiency", rep("", length(O3_NUTRIENTS) - 1))),
   c2   = c(`water stress` = "675"),
   c3   = c(`water stress, agriculture` = "676"),
   d1   = c(`agrifood systems emissions` = "690"),
-  d2   = c(O3_COMPONENTS$uid, "690"),
-  d3   = unname(O3_INTENSITY)
+  d2   = setNames(c(O3_COMPONENTS$uid, "690"), c("emissions by component", rep("", nrow(O3_COMPONENTS)))),
+  d3   = setNames(unname(O3_INTENSITY), c("emissions intensity", rep("", length(O3_INTENSITY) - 1)))
 )

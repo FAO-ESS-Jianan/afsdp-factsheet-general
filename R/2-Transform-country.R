@@ -102,6 +102,7 @@ country_context <- function(iso) {
   if (nrow(a) != 1) stop("Country not found in dim_area: ", iso)
 
   region_name <- function(code) na_if_null(db$dim_region$region_name[db$dim_region$region_code %in% code])
+  reg_code <- a$m49_region_code
   sub_code <- a$m49_sub_region_code
   int_code <- a$m49_intermediate_region_code
 
@@ -125,15 +126,18 @@ country_context <- function(iso) {
     data = list(
       country    = data_by_area[[a$m49_code]],
       world      = data_by_area[["001"]],
+      region     = if (is.na(reg_code)) NULL else data_by_area[[reg_code]],
       sub_region = if (is.na(sub_code)) NULL else data_by_area[[sub_code]],
       intermediate_region = if (is.na(int_code)) NULL else data_by_area[[int_code]]
     ),
     areas = list(
       world      = list(code = "001", name = region_name("001")),
+      region     = list(code = reg_code, name = a$m49_region_name),
       sub_region = list(code = sub_code, name = a$m49_sub_region_name),
       intermediate_region = list(code = int_code, name = a$m49_intermediate_region_name)
     ),
     peers = list(
+      region              = peers_of("m49_region_code", reg_code),
       sub_region          = peers_of("m49_sub_region_code", sub_code),
       intermediate_region = peers_of("m49_intermediate_region_code", int_code)
     )
@@ -150,7 +154,7 @@ run_block <- function(block_fun, ctx) {
 
 run_country <- function(iso) {
   ctx <- country_context(iso)
-  computed <- map(outcomes, \(blocks) map(blocks, run_block, ctx = ctx))
+  computed <- map(outcomes, \(blocks) map(blocks, \(f) check_block(run_block(f, ctx))))
   computed <- imap(computed, \(blocks, outcome) {
     add_links(blocks, uids[[outcome]], indicators, ctx$meta$m49_code, link_settings)
   })

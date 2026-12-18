@@ -81,6 +81,22 @@ fmt_yield <- function(x) {
   out
 }
 
+#' Unit for a quantity, chosen from its size so that small countries do not
+#' show "0.0 billion": the largest of billion, million and thousand that keeps
+#' the value at 1 or more, else the plain unit.
+#' @param x      the value as stored (NA: the largest step is used)
+#' @param unit   the plain unit, e.g. "Int$", "tonnes", "m&sup3;"
+#' @param stored size of one stored unit (1000 for data in 1000 Int$)
+#' @param steps  the steps allowed, largest first
+#' @return list(scale, label): stored value / scale = shown value
+auto_unit <- function(x, unit, stored = 1, steps = c(billion = 1e9, million = 1e6, thousand = 1e3)) {
+  steps <- c(steps, setNames(1, ""))
+  real <- abs(x) * stored
+  k <- if (is.na(real)) 1 else which(real >= steps)[1]
+  if (is.na(k)) k <- length(steps)
+  list(scale = steps[[k]] / stored, label = trimws(paste(names(steps)[k], unit)), plain = k == length(steps))
+}
+
 #' Threshold text ("<100") divided by `scale`: "<0.1"
 scale_threshold <- function(text, scale = 1, digits = 1) {
   number <- suppressWarnings(as.numeric(str_remove_all(text, "[<>,\\s]")))
@@ -288,23 +304,41 @@ compare_areas <- function(ctx, uid, m, digits = 1) {
 
 # ---- Reference region (whole factsheet) --------------------------------------
 
-#' Region compared with the country, the same for every indicator: the M49
-#' intermediate region when the country belongs to one (e.g. South America),
-#' otherwise its sub-region (e.g. Western Europe). The choice does not depend
-#' on the data: when the chosen region has no value for an indicator, the
-#' region is left out of that element (regional values are never computed, and
-#' no other region is taken instead). Returns list(level, code, name) or NULL.
-compare_region <- function(ctx) {
-  for (level in c("intermediate_region", "sub_region")) {
-    if (!is.na(ctx$areas[[level]]$code %||% NA)) return(c(list(level = level), ctx$areas[[level]]))
+REGION_LEVELS <- c("sub_region", "region")
+
+#' TRUE when the area has a published number for at least one sub-indicator
+#' (in its year, when years are given: one year, or one per uid)
+area_has_value <- function(data, uids, years = NULL) {
+  if (is.null(data) || length(uids) == 0) return(FALSE)
+  if (!is.null(years)) years <- rep_len(years, length(uids))
+  any(vapply(seq_along(uids), function(i) {
+    if (is.null(years)) any(!is.na(get_series(data, uids[i])$value))
+    else !is.na(years[i]) && !is.na(value_in(get_series(data, uids[i]), years[i]))
+  }, logical(1)))
+}
+
+#' Region compared with the country: the M49 sub-region (e.g. Latin America
+#' and the Caribbean, Western Europe); when the sub-region has no published
+#' value for the element, the M49 region (e.g. Americas, Europe). Regional
+#' values are never computed: when neither has a value, there is no region
+#' (NULL). Without uids, the first level the country belongs to.
+#' @param uids  sub-indicators of the element
+#' @param years year(s) of the country values (NULL: any year)
+#' @return list(level, code, name) or NULL
+compare_region <- function(ctx, uids = NULL, years = NULL) {
+  for (level in REGION_LEVELS) {
+    area <- ctx$areas[[level]]
+    if (is.null(area) || is.na(area$code %||% NA)) next
+    if (is.null(uids) || area_has_value(ctx$data[[level]], uids, years)) {
+      return(c(list(level = level), area))
+    }
   }
   NULL
 }
 
-#' Value of the reference region (compare_region()) for one sub-indicator in
-#' one year, as published by the platform; NA when there is none
-region_value <- function(ctx, uid, year) {
-  region <- compare_region(ctx)
+#' Value of a region (default: compare_region() for this uid and year) for one
+#' sub-indicator in one year, as published by the platform; NA when none
+region_value <- function(ctx, uid, year, region = compare_region(ctx, uid, year)) {
   if (is.null(region) || is.na(year)) return(NA_real_)
   value_in(get_series(ctx$data[[region$level]], uid), year)
 }
@@ -319,12 +353,12 @@ region_value <- function(ctx, uid, year) {
 position_line <- function(ctx, uid, year, country_value, digits = 1, suffix = "",
                           pad = 0.22, min_gap = 25) {
   if (is.na(year) || is.na(country_value)) return(NULL)
-  region <- compare_region(ctx)
+  region <- compare_region(ctx, uid, year)
   pts <- tibble(
     key   = c("country", "region", "world"),
     label = c(ctx$meta$name, region$name %||% NA_character_, ctx$areas$world$name %||% "World"),
     value = c(country_value,
-              region_value(ctx, uid, year),
+              region_value(ctx, uid, year, region),
               value_in(get_series(ctx$data$world, uid), year))
   ) |> filter(!is.na(value))
   if (nrow(pts) < 2) return(NULL)
@@ -405,6 +439,33 @@ block_status <- function(main = "ok", missing = character(), remark = NA_charact
     if (!is.na(remark)) remark
   )
   list(status = status, note = if (length(notes)) paste(notes, collapse = ". ") else NA_character_)
+}
+
+#' Add a remark to the note of a block (keeps what is there)
+add_remark <- function(b, remark) {
+  if (length(remark) == 0 || all(is.na(remark))) return(b)
+  b$note <- paste(c(if (!is.na(b$note %||% NA)) b$note, remark), collapse = ". ")
+  b
+}
+
+# Latest years before this one are called old in the note of the block
+OLD_YEAR <- 2020L
+
+#' Remarks added to every block after it is computed (R/2-Transform-country.R),
+#' for the points a reader or a reviewer should know about:
+#'   - the source flags the value U (low reliability)
+#'   - the latest value is from before OLD_YEAR
+check_block <- function(b) {
+  if (!b$status %in% c("ok", "partial", "threshold")) return(b)
+  if (any(b$flag %in% "U")) {
+    b$values$low_reliability <- TRUE
+    b <- add_remark(b, "Value flagged U (low reliability) by the source")
+  }
+  y <- suppressWarnings(as.integer(b$years$latest))
+  if (length(y) == 1 && !is.na(y) && y < OLD_YEAR) {
+    b <- add_remark(b, sprintf("Latest data from %d", y))
+  }
+  b
 }
 
 #' Status of a block made of several parts (named list of metric statuses)

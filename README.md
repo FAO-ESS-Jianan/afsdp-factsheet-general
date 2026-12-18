@@ -84,7 +84,7 @@ output/general_factsheet_report/<iso3c>.html
 |---|---|---|---|
 | 1. Download | `R/0-Download_DB.R` | Downloads the four AFS DP files. Overwrites: you always get the latest data. | `download_dir`, `urls` |
 | 2. Extract | `R/1-Extract-general_factsheet.R` | Keeps the countries of the chosen categories and **all** regions, and saves them with the reference tables. All countries are kept, not only the one of a report, because Outcome 1 compares a country with the other countries of its region. | `country_categories` (default `FAO MEMBER NATION`), `uid_keep` |
-| 3. Transform | `R/2-Transform-country.R` | For each country builds its context (country, sub-region, intermediate region, World, peer countries) and computes every block of every outcome. An error in one block is recorded in that block; the rest still runs. Adds the platform links. | `countries`, `link_settings` |
+| 3. Transform | `R/2-Transform-country.R` | For each country builds its context (country, region, sub-region, World, peer countries) and computes every block of every outcome. An error in one block is recorded in that block; the rest still runs. Adds the platform links. | `countries`, `link_settings` |
 | 4. Render | `R/3-Render-report.R` | Renders the Quarto template once per country. A failed country goes to the log; the others still run. The parallel version gives the same result faster. | `countries`, `skip_no_data`, `show_status` |
 
 ---
@@ -182,5 +182,6 @@ afsdp-factsheet-general/
 - Identify data only by the three keys: `afs_uid` (sub-indicator), `afs_m49_code` (area, as text: `"152"`), `afs_year`.
 - Country names and groups come from `dim_area` (FAO NOCS), region names from `dim_region`; never from the source's `area_name`.
 - The page shows only what the platform has: when data is missing, set the right status and note; do not hard-code values.
-- One reference region for the whole factsheet (`compare_region()` in `R/2-transform/utils.R`): the M49 intermediate region when the country has one, otherwise its sub-region. Regional values are only those published by the platform, never computed; when the region has no value, it is left out.
+- Regional comparison (`compare_region()` in `R/2-transform/utils.R`): the M49 sub-region; when the sub-region has no published value for an element, the M49 region. Regional values are only those published by the platform, never computed; when neither has a value, the region is left out.
+- Points a reviewer must check go in the block note (`status_overview.csv`) and in the "To be confirmed" box of the Notes page (`REVIEW_NOTES` in the template). `check_block()` in `R/2-transform/utils.R` adds to every note the values flagged U (low reliability) and latest years before 2020.
 - Keep `data/` and `output/` out of git.

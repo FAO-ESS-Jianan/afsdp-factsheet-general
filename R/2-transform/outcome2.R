@@ -233,7 +233,13 @@ o2_c3 <- function(ctx) {
 # d1: safely managed drinking water, total (636) and urban (A6361)
 o2_d1 <- function(ctx) {
   total <- metric(ctx, "636")
-  if (total$status == "no_data") return(block_no_data())
+  if (total$status == "no_data") {
+    # The block shows the total; urban areas alone are not shown
+    if (metric(ctx, "A6361")$status != "no_data") {
+      return(block_no_data("Missing: total population (only urban areas are published)"))
+    }
+    return(block_no_data())
+  }
   urban <- latest_part(ctx, "A6361")
   st <- block_status(total$status, if (urban$status == "no_data") "urban areas" else character())
   b <- new_block(
@@ -246,8 +252,15 @@ o2_d1 <- function(ctx) {
   add_target(b, "636", total$latest_value, total$latest_text)
 }
 
-# d2: food waste per person per year, kg (no change over time)
-o2_d2 <- function(ctx) simple_block(ctx, "662", unit_label = "kg", digits = 1)
+# d2: food waste per person per year, kg (no change over time). A value of 0
+# cannot be true (every household wastes some food): it is taken as no data.
+o2_d2 <- function(ctx) {
+  m <- metric(ctx, "662")
+  if (isTRUE(m$latest_value == 0)) {
+    return(block_no_data(sprintf("Value 0 published for %d: taken as no data (to be confirmed)", m$latest_year)))
+  }
+  simple_block(ctx, "662", unit_label = "kg", digits = 1)
+}
 
 
 # ---- Blocks and their sub-indicators ---------------------------------------------
@@ -262,16 +275,16 @@ outcome2_blocks <- list(
 # Sub-indicators (afs_uid) of each block, see outcome1_uids
 outcome2_uids <- list(
   a1 = c(prevalence = "128", number = "129"),
-  a2 = c("130", "139", "131", "132"),
-  a3 = c("133", "136", "134", "135"),
-  b1 = "171",
+  a2 = c(`moderate or severe food insecurity` = "130", "139", "131", "132"),
+  a3 = c(`severe food insecurity` = "133", "136", "134", "135"),
+  b1 = c(`dietary energy supply` = "171"),
   b2 = c(carbohydrates = "192", fat = "191", protein = "183", energy = "171"),
-  b3 = "149",
-  b4 = "658",
-  b5 = "659",
-  c1 = "147",
-  c2 = "145",
+  b3 = c(`dietary diversity` = "149"),
+  b4 = c(`cost of a healthy diet` = "658"),
+  b5 = c(`unaffordability` = "659"),
+  c1 = c(obesity = "147"),
+  c2 = c(anaemia = "145"),
   c3 = c(stunting = "142", wasting = "143", overweight = "144"),
   d1 = c(total = "636", urban = "A6361"),
-  d2 = "662"
+  d2 = c(`food waste` = "662")
 )

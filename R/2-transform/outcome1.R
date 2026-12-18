@@ -75,7 +75,8 @@ o1_a1 <- function(ctx) {
     select(all_of(names(empty_series)))
   if (nrow(total) == 0) return(block_no_data("Only crops or only livestock is available"))
 
-  trend_block(total, scale = 1e6, digits = 1, unit_label = "billion Int$",
+  u <- auto_unit(last(total$value), "Int$", stored = 1000)
+  trend_block(total, scale = u$scale, digits = 1, unit_label = u$label,
               remark = "Sum of crops (7) and livestock (972) gross production value")
 }
 
@@ -84,16 +85,27 @@ o1_a2 <- function(ctx) {
   trend_block(get_series(ctx$data$country, "6"), scale = 1, digits = 0, unit_label = "US$")
 }
 
-# a3: value added of food, beverages and tobacco manufacturing, million -> billion USD
+# a3: value added of food, beverages and tobacco manufacturing, million USD
+# -> billion USD (million for small values)
 o1_a3 <- function(ctx) {
-  trend_block(get_series(ctx$data$country, "125"), scale = 1000, digits = 1, unit_label = "billion USD")
+  s <- filter(get_series(ctx$data$country, "125"), !is.na(value))
+  u <- auto_unit(last(s$value), "USD", stored = 1e6, steps = c(billion = 1e9, million = 1e6))
+  trend_block(s, scale = u$scale, digits = 1, unit_label = u$label)
 }
 
 
 # ---- B. Production mix ---------------------------------------------------------
 
-#' Region of the yield comparison: see compare_region() in utils.R
-yield_region <- function(ctx, yield_uids) compare_region(ctx)
+#' Region of the yield comparison (compare_region() in utils.R): the
+#' sub-region when it has a published yield for one of the groups in the year
+#' of the country's yield, else the region. One region for the whole panel.
+yield_region <- function(ctx, groups) {
+  years <- vapply(groups$yield_uid, function(u) {
+    s <- filter(get_series(ctx$data$country, u), !is.na(value))
+    if (nrow(s) == 0) NA_integer_ else as.integer(max(s$year))
+  }, integer(1))
+  compare_region(ctx, groups$yield_uid, years)
+}
 
 #' Rule R2: marker positions (0-100) on a strip from lo to hi; markers less
 #' than MIN_GAP apart are moved apart symmetrically
@@ -117,13 +129,22 @@ strip_positions <- function(country, region, lo, hi) {
 #' One sector panel (crops or livestock)
 sector_block <- function(ctx, total_uid, groups, other_label) {
   total_s <- filter(get_series(ctx$data$country, total_uid), !is.na(value))
-  if (nrow(total_s) == 0) return(block_no_data())
+  if (nrow(total_s) == 0) {
+    # The panel needs the sector total; say so when only yields are published
+    if (area_has_value(ctx$data$country, c(groups$value_uid, groups$yield_uid))) {
+      return(block_no_data("Missing: gross production value of the sector (only product values or yields are published)"))
+    }
+    return(block_no_data())
+  }
   total <- change_since_base(total_s)
   year  <- total$latest_year
   obs   <- last_row(total_s)
+  unit  <- auto_unit(total$latest_value, "Int$", stored = 1000)
 
-  region  <- yield_region(ctx, groups$yield_uid)
-  peers   <- if (is.null(region)) list() else ctx$peers[[region$level]]
+  region  <- yield_region(ctx, groups)
+  # Countries of the strip (R2): those of the compared region; without one,
+  # those of the sub-region
+  peers   <- ctx$peers[[region$level %||% "sub_region"]] %||% list()
   reg_dat <- if (is.null(region)) NULL else ctx$data[[region$level]]
 
   notes <- character()
@@ -187,7 +208,7 @@ sector_block <- function(ctx, total_uid, groups, other_label) {
 
   missing <- c(
     if (is.na(total$change_pct)) "change of the total",
-    if (is.null(region)) "region" else if (all(is.na(shown$region_yield[!shown$is_other]))) "regional yields",
+    if (all(is.na(shown$region_yield[!shown$is_other]))) "regional yields",
     if (any(is.na(shown$yield[!shown$is_other]))) "some yields"
   )
   remark <- if (length(notes)) paste(unique(notes), collapse = ". ") else NA_character_
@@ -201,7 +222,7 @@ sector_block <- function(ctx, total_uid, groups, other_label) {
       groups = shown, region = region
     ),
     display = list(
-      value = fmt_num(total$latest_value / 1e6, 2), unit = "billion Int$",
+      value = fmt_num(total$latest_value / unit$scale, 2), unit = unit$label,
       year = as.character(year), change = fmt_change0(total$change_pct),
       trend = trend_class(total$change_pct),
       since = if (is.na(total$baseline_year)) NA_character_ else as.character(total$baseline_year),
@@ -220,11 +241,17 @@ o1_b_livestock <- function(ctx) sector_block(ctx, "972", O1_LIVESTOCK, "Other (i
 # ---- C. Other primary sectors --------------------------------------------------
 
 #' Rows with latest quantity and change since 2015 (fisheries, forestry)
-#' @param items tibble: key, label, uid, scale, digits, unit_label
+#' @param items tibble: key, label, uid, stored (size of one stored unit),
+#'   digits, unit (plain unit): the shown unit is chosen from the size of the
+#'   value (auto_unit(): million, thousand or plain)
 rows_block <- function(ctx, items) {
-  rows <- pmap(items, function(key, label, uid, scale, digits, unit_label) {
+  rows <- pmap(items, function(key, label, uid, stored, digits, unit) {
     s <- filter(get_series(ctx$data$country, uid), !is.na(value))
     m <- change_since_base(s)
+    u <- auto_unit(m$latest_value, unit, stored = stored, steps = c(million = 1e6, thousand = 1e3))
+    scale <- u$scale
+    unit_label <- u$label
+    if (u$plain) digits <- 0
     obs <- if (nrow(s) > 0) last_row(s) else NULL
     tibble(key = key, label = label, uid = uid,
            value = m$latest_value, year = m$latest_year, change_pct = m$change_pct,
@@ -250,17 +277,17 @@ rows_block <- function(ctx, items) {
 
 o1_c_fish <- function(ctx) {
   rows_block(ctx, tribble(
-    ~key,          ~label,        ~uid,    ~scale, ~digits, ~unit_label,
-    "capture",     "Capture",     "N0073", 1e6,    2,       "million tonnes",
-    "aquaculture", "Aquaculture", "N0074", 1e6,    2,       "million tonnes"
+    ~key,          ~label,        ~uid,    ~stored, ~digits, ~unit,
+    "capture",     "Capture",     "N0073", 1,       2,       "tonnes",
+    "aquaculture", "Aquaculture", "N0074", 1,       2,       "tonnes"
   ))
 }
 
 o1_c_forest <- function(ctx) {
   rows_block(ctx, tribble(
-    ~key,             ~label,           ~uid,    ~scale, ~digits, ~unit_label,
-    "roundwood",      "Roundwood",      "N0075", 1e6,    1,       "million m&sup3;",
-    "planted_forest", "Planted forest", "N0078", 1000,   2,       "million ha"
+    ~key,             ~label,           ~uid,    ~stored, ~digits, ~unit,
+    "roundwood",      "Roundwood",      "N0075", 1,       1,       "m&sup3;",
+    "planted_forest", "Planted forest", "N0078", 1000,    2,       "ha"
   ))
 }
 
@@ -335,22 +362,22 @@ outcome1_blocks <- list(
 # source line or the annex lists several indicators of the same source.
 #' Value and yield sub-indicators of a sector, labelled "value" and "yield"
 #' (the first uid of each indicator carries the label)
-sector_uids <- function(total_uid, groups) {
+sector_uids <- function(total_uid, groups, sector) {
   u <- c(total_uid, groups$value_uid, groups$yield_uid)
-  names(u) <- c("value", rep("", nrow(groups)), "yield", rep("", nrow(groups) - 1))
+  names(u) <- c(paste(sector, "value"), rep("", nrow(groups)), paste(sector, "yields"), rep("", nrow(groups) - 1))
   u
 }
 
 outcome1_uids <- list(
   a1          = c(crops = "7", livestock = "972"),
-  a2          = "6",
-  a3          = "125",
-  b_crops     = sector_uids("7",   O1_CROPS),
-  b_livestock = sector_uids("972", O1_LIVESTOCK),
+  a2          = c(`value added per worker` = "6"),
+  a3          = c(`food manufacturing` = "125"),
+  b_crops     = sector_uids("7",   O1_CROPS, "crop"),
+  b_livestock = sector_uids("972", O1_LIVESTOCK, "livestock"),
   c_fish      = c(capture = "N0073", aquaculture = "N0074"),
   c_forest    = c(roundwood = "N0075", "planted forest" = "N0078"),
-  d_fert      = c("84", "85", "86"),
-  d_pest      = "79",
-  d_water_share = "112",
-  d_water_eff = "115"
+  d_fert      = c(fertilizers = "84", "85", "86"),
+  d_pest      = c(pesticides = "79"),
+  d_water_share = c(`water withdrawal` = "112"),
+  d_water_eff = c(`water use efficiency` = "115")
 )

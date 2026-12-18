@@ -211,7 +211,12 @@ o4_b1 <- function(ctx) {
 # b2: young people aged 15 to 24 among people employed in agriculture (712 / 709)
 o4_b2 <- function(ctx) {
   y <- share_of(ctx, "712", "709")
-  if (is.null(y)) return(block_no_data())
+  if (is.null(y)) {
+    if (metric(ctx, "712")$status == "no_data" && metric(ctx, "709")$status != "no_data") {
+      return(block_no_data("Missing: people aged 15 to 24 employed in agriculture (only the total is published)"))
+    }
+    return(block_no_data())
+  }
   st <- block_status("ok", if (is.na(y$pp)) sprintf("value of %d", BASELINE_YEAR) else character())
   new_block(
     st$status, st$note,

@@ -56,8 +56,8 @@ run_step("Step 3. Transform", "R/2-Transform-country.R")
 #   R/3-Render-report-parallel.R  several countries at a time (n_workers)
 #   R/3-Render-report.R           one country after the other (simpler to debug)
 
-# render_parallel <- TRUE
-render_parallel <- FALSE
+render_parallel <- TRUE
+# render_parallel <- FALSE
 
 if (render_parallel) {
   run_step("Step 4. Render (parallel)", "R/3-Render-report-parallel.R")

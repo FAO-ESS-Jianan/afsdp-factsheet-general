@@ -222,8 +222,10 @@ cat_html(
   '</tr></table>',
   # B6: legend, always shown
   sprintf(
-    '<div class="nx-leg"><span class="nx-kd"></span> %s &nbsp; <span class="nx-kd nx-kr"></span> %s &nbsp;&middot;&nbsp; Yield change: %s increase &nbsp;%s stable (&plusmn;%s%%) &nbsp;%s decrease</div>',
-    REPORT_COUNTRY_NAME, if (has_val(region_name)) region_name else "Region",
+    '<div class="nx-leg"><span class="nx-kd"></span> %s %s&nbsp;&middot;&nbsp; Yield change: %s increase &nbsp;%s stable (&plusmn;%s%%) &nbsp;%s decrease</div>',
+    REPORT_COUNTRY_NAME,
+    # no regional marker on the page: no regional key either
+    if (has_val(region_name)) sprintf('&nbsp; <span class="nx-kd nx-kr"></span> %s &nbsp;', region_name) else "",
     chip_html(NULL, "up"), chip_html(NULL, "stable"), STABLE_BAND, chip_html(NULL, "down")
   ),
   src("outcome1.b_crops", "outcome1.b_livestock")
@@ -1344,9 +1346,7 @@ cat_html(page_open_plain("Disclaimer"), '<div class="disclaimer">')
 
 **Required citation:** FAO. `r REPORT_YEAR`. *SCOPE agrifood systems country factsheet: `r REPORT_COUNTRY_NAME`*. Rome.
 
-The designations employed and the presentation of material in this information product do not imply the expression of any opinion whatsoever on the part of the Food and Agriculture Organization of the United Nations (FAO) concerning the legal or development status of any country, territory, city or area or of its authorities, or concerning the delimitation of its frontiers or boundaries.
-
-The views expressed in this information product are those of the author(s) and do not necessarily reflect the views or policies of FAO.
+**Disclaimer:** The designations employed and the presentation of material in this information product do not imply the expression of any opinion whatsoever on the part of the Food and Agriculture Organization of the United Nations (FAO) concerning the legal or development status of any country, territory, city or area or of its authorities, or concerning the delimitation of its frontiers or boundaries.
 
 ## About the data
 
@@ -1414,80 +1414,6 @@ for (o in names(ANNEX_GROUPS)) {
   }
 }
 
-# Notes by outcome, printed after the sources (no page has notes of its own)
-o1_region <- NA
-for (p in c("outcome1.b_crops", "outcome1.b_livestock")) {
-  b <- get_block(p)
-  if (!has_val(o1_region) && is_shown(b) && has_val(b$display$region_name)) o1_region <- b$display$region_name
-}
-o3_region <- NA
-for (p in c("outcome3.c2", "outcome3.c3")) {
-  b <- get_block(p)
-  l <- if (is_shown(b)) b$values$line else NULL
-  if (!has_val(o3_region) && !is.null(l) && "region" %in% l$key) o3_region <- l$label[l$key == "region"]
-}
-if (!has_val(o3_region) && is_shown(get_block("outcome3.c1"))) o3_region <- get_block("outcome3.c1")$display$region_name
-o2_region <- NA
-for (p in c("outcome2.c1", "outcome2.c2", "outcome2.b4")) {
-  b <- get_block(p)
-  l <- if (is_shown(b)) b$values$line else NULL
-  if (!has_val(o2_region) && !is.null(l) && "region" %in% l$key) o2_region <- l$label[l$key == "region"]
-}
-ANNEX_NOTES <- list(
-  outcome1 = c(
-    sprintf("Changes are point to point from %s to the latest year with data. Stable means within plus or minus %s%%.", BASELINE_YEAR, STABLE_BAND),
-    if (has_val(o1_region)) sprintf("The yield comparison uses the aggregate of %s. The line of each product runs from the lowest to the highest value of the countries of %s in the same year.", o1_region, o1_region),
-    "Livestock yield is carcass weight per animal. For eggs it is kg per hen per year. Chicken meat value is paired with poultry meat yield, and sheep meat value with sheep and goat meat yield.",
-    "Fertilizer nutrients: N nitrogen, P<sub>2</sub>O<sub>5</sub> phosphate, K<sub>2</sub>O potash.",
-    "Other is the part of the sector total not covered by the groups shown (groups below 1% of the total are included in it). In livestock it includes milk."
-  ),
-  outcome2 = c(
-    "&ldquo;1 in N&rdquo; is 100 divided by the prevalence, rounded.",
-    "&ldquo;&lt;2.5%&rdquo; means the prevalence of undernourishment is below 2.5%, the lowest level reported; the number of people is not published in that case.",
-    "Sources of dietary energy use 4 kcal per gram of carbohydrate and protein and 9 kcal per gram of fat. &ldquo;Other&rdquo; is the remainder (for example alcohol).",
-    if (has_val(o2_region)) sprintf("The position lines compare %s with %s and the World, in the same year. Each line runs from the lowest to the highest of the values shown.", REPORT_COUNTRY_NAME, o2_region),
-    if (is_shown(get_block("outcome2.b4")) && is.null(get_block("outcome2.b4")$values$line))
-      "Cost of a healthy diet: the platform has no regional or World value for this year, so no position line is shown.",
-    "2030 targets are the global SCOPE targets (Table A1, updated 25 November 2026), the same for every country; regional and income benchmarks are not used. &ldquo;Target met&rdquo; is shown when the latest value meets the target. The stunting target (40% fewer stunted children) and the anaemia target (50% less than in 2012) are set against a baseline and are not tested."
-  ),
-  outcome3 = c(
-    "Agricultural land is cropland (arable land and permanent crops) plus permanent meadows and pastures. Shares and areas are those published for each category, not computed. Arable land and permanent crops are not yet in the AFS Data Platform: their rows ask for the indicator to be replaced.",
-    sprintf("Changes of land area are point to point from %s to the latest year with data and are shown in grey: more or less agricultural land has no single meaning. Stable means within plus or minus %s%%.", BASELINE_YEAR, STABLE_BAND),
-    "2030 targets: key biodiversity areas covered by protected areas, terrestrial and freshwater, 83% (the &ldquo;target met or almost met&rdquo; threshold of SDG 15.1.2 in the UN SDG Progress Chart Technical Note 2022, applied to 2030); fish stocks within biologically sustainable levels, 90% (FAO operational target; the SDG 14.4 deadline of 2020 is applied to 2030). &ldquo;Target met&rdquo; is shown when the latest value is equal to or above the target. Forest area has no target.",
-    "Cropland nutrient use efficiency: share of the nutrients applied to cropland that is removed with the harvest (FAOSTAT Cropland Nutrient Balance). The SCOPE target range for nitrogen is 50 to 90%.",
-    "Level of water stress (SDG 6.4.2): freshwater withdrawal as a proportion of available freshwater resources, after environmental flow requirements; the part caused by agriculture counts agricultural withdrawals only.",
-    if (has_val(o3_region)) sprintf("The position lines and the regional markers compare %s with %s and the World, in the same year, as published by the sources. Each line runs from the lowest to the highest of the values shown.", REPORT_COUNTRY_NAME, o3_region),
-    "The region is the M49 intermediate region of the country when it has one, otherwise its sub-region. Regional values are never computed: when the source publishes none, the region is not shown.",
-    sprintf("Emissions are in million tonnes CO<sub>2</sub>eq (AR5). Components: farm gate, land-use change, pre- and post-production; shares are over total agrifood systems emissions. A rise of total emissions is shown in red, a fall in green, stable (plus or minus %s%%) in grey.", STABLE_BAND),
-    sprintf("Emissions intensity: the three products with the highest intensity in the latest year among those with data, in kg CO<sub>2</sub>eq per kg of product; the marker colour compares the latest year with %s.", BASELINE_YEAR)
-  ),
-  outcome4 = c(
-    "Agrifood systems employment is agricultural employment plus non-agricultural (off-farm) employment in agrifood systems: food processing, trade, transport and food services (FAOSTAT Employment Indicators, ILO modelled estimates). Agriculture includes forestry and fishing.",
-    sprintf("Only the shares of women and of young people (15 to 24 years) in agricultural employment show a change, in percentage points from %s to the latest year, in grey; stable means a relative change within plus or minus %s%%. Other elements show their first value since %s or the latest value only. Shares of women, men and young people are computed from the numbers of people employed in agriculture.", BASELINE_YEAR, STABLE_BAND, BASELINE_YEAR),
-    "Informal employment (SDG 8.3.1) covers the whole economy, not only agrifood systems.",
-    "Poverty headcount ratios use the international poverty lines of USD 3.00, USD 4.20 and USD 8.30 a day (2021 PPP).",
-    "Gender income gap: (1 minus the average hourly earnings of women employees divided by those of men employees) x 100, in the latest year with both values (SDG 8.5.1, employees of the whole economy).",
-    "Gini index: 0 is perfect equality and 100 is maximum inequality.",
-    "Agricultural holdings: size groups under 5 ha, 5 to under 50 ha, and 50 ha and more, from the latest agricultural census; holdings without land are excluded. The area of holdings may include forest and other land that is not agricultural land.",
-    "Farm infrastructure index: crop storage facilities, irrigation infrastructure, access to market data and banking (expert assessment, Economist Global Food Security Index), from 0 to 100. Coverage of essential health services: SDG 3.8.1 index, from 0 to 100.",
-    "Social protection: share of the population covered by labour market programs (SDG 1.3.1), and adequacy of benefits, the benefits received as a share of the income or consumption of beneficiary households."
-  ),
-  outcomeC = c(
-    "Indicator of food price anomalies (SDG 2.c.1): it flags years of abnormally high food prices. Categories: normal below 0.5, moderately high from 0.5 to below 1, abnormally high 1 or more. Values are shown only on the abnormally high years and on the latest year.",
-    "Dietary sourcing flexibility index: the diversity of the sources from which a country obtains its food (domestic production, imports from different partners, stocks), from 0 (a single source) to 1 (many different sources).",
-    "Direct agricultural loss attributed to disasters (SDG 1.5.2): the latest year with a reported loss above zero; years with a value of zero are treated as years without a report. The unit of the series (current USD) is read as million USD, to be confirmed with the platform team.",
-    "Agriculture orientation index for government expenditures (SDG 2.a.1): agriculture share of government expenditure divided by the agriculture value added share of GDP; 1 means equal shares. Its share of GDP (SDG 2.a.1 data) can differ from the agriculture, forestry and fishing value added in the socio-economic indicators (FAOSTAT Macro Indicators): different sources and years.",
-    "Government effectiveness index (Worldwide Governance Indicators), shown on a scale from 0 to 100; civil society participation index (V-Dem), from 0 to 1.",
-    "Food trade: all values refer to food excluding fish, in the latest year with both exports and imports. Balance = exports minus imports; ratio = exports divided by imports. The food groups shown are those with at least 1% of the total, the first four; they do not add up to total food trade.",
-    "Food price inflation: mean of the 12 monthly values of the year; incomplete years are left out.",
-    "Food exports and imports as a share of merchandise trade follow the World Bank definition of food and are not comparable with the FAOSTAT values of the Trade block."
-  )
-)
-notes_html <- paste(vapply(names(ANNEX_NOTES), function(o) {
-  sprintf('<p style="font-size:7.4pt;margin:2mm 0 1mm"><b>%s</b></p><ul class="refs">%s</ul>',
-          ANNEX_GROUPS[[o]]$name, paste(sprintf("<li>%s</li>", ANNEX_NOTES[[o]]), collapse = ""))
-}, character(1)), collapse = "")
-
 refs <- vapply(unique(used_sources), function(code) {
   info <- source_info(code)
   sprintf("<li><b>%s</b>: %s</li>", info$abbr, if (is.na(info$full)) "" else info$full)
@@ -1501,8 +1427,208 @@ cat_html(
   paste(body, collapse = ""), '</table>',
   sec("Sources"),
   sprintf('<ul class="refs">%s</ul>', paste(refs, collapse = "")),
-  sec("Notes"),
-  notes_html,
+  page_close_plain()
+)
+```
+
+<!-- =====================================================================
+     PAGE 8 — NOTES
+     General notes, then notes by outcome (no page has notes of its own).
+     Text from input/template/Notes_for_annex_ASM_12_15_26.docx. Notes that
+     depend on the data are printed only when they apply to the country.
+     ===================================================================== -->
+
+```{r notes, results='asis'}
+# Regions compared (compare_region() in R/2-transform/utils.R): the sub-region,
+# or the region when the sub-region has no value for an element. Read from the
+# blocks that name them.
+o1_region <- NA
+for (p in c("outcome1.b_crops", "outcome1.b_livestock")) {
+  b <- get_block(p)
+  if (!has_val(o1_region) && is_shown(b) && has_val(b$display$region_name)) o1_region <- b$display$region_name
+}
+line_region <- function(paths) {
+  for (p in paths) {
+    b <- get_block(p)
+    l <- if (is_shown(b)) b$values$line else NULL
+    if (!is.null(l) && "region" %in% l$key) return(l$label[l$key == "region"])
+  }
+  NA
+}
+o2_region <- line_region(c("outcome2.c1", "outcome2.c2", "outcome2.b4"))
+o3_region <- line_region(c("outcome3.c2", "outcome3.c3"))
+if (!has_val(o3_region) && is_shown(get_block("outcome3.c1"))) o3_region <- get_block("outcome3.c1")$display$region_name
+ref_region <- c(o2_region, o3_region, o1_region)
+ref_region <- unique(ref_region[!is.na(ref_region)])
+ref_region <- if (length(ref_region) == 0) NA else
+  paste(ref_region, collapse = if (length(ref_region) == 2) " or " else ", ")
+sub_name <- file_dat$meta$sub_region$name %||% NA
+reg_name <- file_dat$meta$region$name %||% NA
+region_rule <- if (has_val(sub_name) && has_val(reg_name)) sprintf(
+  "Regional values are those published for %s; when there is none for an indicator, those of %s. Regional values are never computed.",
+  sub_name, reg_name) else NULL
+
+# Values the source flags as of low reliability (U)
+low_rel <- Filter(function(p) {
+  b <- get_block(p)
+  is_shown(b) && isTRUE(b$values$low_reliability)
+}, c("outcome3.b4"))
+
+# Position lines that are left out: the element has a value but the platform
+# has no regional or World value for that year (one note per indicator)
+LINE_BLOCKS <- c(
+  outcome2.b4 = "the cost of a healthy diet",
+  outcome2.c1 = "obesity in adults",
+  outcome2.c2 = "anaemia in women",
+  outcome3.c2 = "the level of water stress",
+  outcome3.c3 = "the level of water stress caused by agriculture"
+)
+no_line <- Filter(function(p) {
+  b <- get_block(p)
+  is_shown(b) && has_number(b) && is.null(b$values$line)
+}, names(LINE_BLOCKS))
+
+a1_o2 <- get_block("outcome2.a1")
+a2_o2 <- get_block("outcome2.a2")
+land  <- get_block("outcome3.a1_2")
+emi   <- get_block("outcome3.d1")
+kha   <- is_shown(land) && identical(land$display$area_unit, "kha")
+kt    <- is_shown(emi) && grepl("^thousand", emi$display$unit %||% "")
+
+NOTES <- list(
+  general = list(
+    name = "General",
+    notes = c(
+      "The year in brackets is the latest year with data for that indicator, so years differ between indicators.",
+      "&ldquo;No data available&rdquo; or &ldquo;n/a&rdquo; means the AFS Data Platform has no value for the country.",
+      "Agrifood systems cover primary production (crops, livestock, fisheries, forestry) and the off-farm activities that bring food to consumers: processing, trade, transport and food services.",
+      sprintf("Changes are point to point from %s to the latest year with data. &#9650; increase, &#9660; decrease, &#9679; stable (within plus or minus %s%%). Changes in shares are given in percentage points (pp).", BASELINE_YEAR, STABLE_BAND),
+      "Int$: international dollars. PPP: purchasing power parity. Both adjust for differences in price levels between countries.",
+      if (has_val(ref_region)) sprintf("Position lines compare %s with %s and the World in the same year. Each line runs from the lowest to the highest of the values shown.", REPORT_COUNTRY_NAME,
+                                       if (grepl(" or |, ", ref_region)) "its region" else ref_region),
+      region_rule,
+      vapply(no_line, function(p) sprintf("No position line is shown for %s because the platform has no regional or World value for that year.", LINE_BLOCKS[[p]]), character(1))
+    )
+  ),
+  outcome1 = list(
+    name = "Outcome 1. Enhanced pre- and post-production",
+    notes = c(
+      "Gross production value is in constant 2014 to 2016 international dollars. Value added per worker and manufacturing value added are in constant 2015 USD.",
+      if (has_val(o1_region)) sprintf("The yield comparison uses the aggregate of %s. The line of each product runs from the lowest to the highest value of the countries of %s in the same year.", o1_region, o1_region),
+      "Crop yield is tonnes per hectare harvested. Livestock yield is carcass weight per animal; for eggs it is kg per hen per year. Chicken meat value is paired with poultry meat yield, and sheep meat value with sheep and goat meat yield.",
+      "&ldquo;Other&rdquo; is the part of the sector total not covered by the groups shown (groups below 1% of the total are included in it). In livestock it includes milk, which has no yield comparison.",
+      "Fisheries and roundwood are shown in volume and planted forest in area, because the platform has no production value for them.",
+      "Fertilizer nutrients: N nitrogen, P<sub>2</sub>O<sub>5</sub> phosphate, K<sub>2</sub>O potash, in kg per hectare of cropland.",
+      "Water in agriculture: share of total freshwater withdrawal used by agriculture, and value added generated per cubic metre of water withdrawn."
+    )
+  ),
+  outcome2 = list(
+    name = "Outcome 2. Food, nutrition and health",
+    notes = c(
+      if (is_shown(a2_o2) && has_val(a2_o2$display$one_in_n)) "&ldquo;1 in N&rdquo; is 100 divided by the prevalence, rounded.",
+      if (is_shown(a1_o2) && isTRUE(a1_o2$values$below_threshold)) "&ldquo;&lt;2.5%&rdquo; means the prevalence of undernourishment is below 2.5%, the lowest level reported; the number of people is not published in that case.",
+      "Moderate or severe food insecurity includes severe food insecurity. Both are measured with the Food Insecurity Experience Scale and are three-year averages.",
+      "Dietary energy supply is the food available for human consumption, in kilocalories per person per day. It is not what people actually eat.",
+      "Sources of dietary energy use 4 kcal per gram of carbohydrate and protein and 9 kcal per gram of fat. &ldquo;Other&rdquo; is the remainder (for example alcohol).",
+      "Cost of a healthy diet is in PPP dollars per person per day. A diet is unaffordable when its cost exceeds the share of income a household can spend on food.",
+      "2030 targets are the global SCOPE targets (Table A1, updated 25 November 2026), the same for every country. &ldquo;Target met&rdquo; is shown when the latest value meets the target. The stunting target (40% fewer stunted children) and the anaemia target (50% less than in 2012) are set against a baseline and are not tested.",
+      "Stunting: low height for age. Wasting: low weight for height. Overweight: high weight for height. All refer to children under five years."
+    )
+  ),
+  outcome3 = list(
+    name = "Outcome 3. Protected environment and natural resources",
+    notes = c(
+      sprintf("%s The share and the area of each land use are those published for it, not computed. Land changes are shown in grey because part of the series is estimated.",
+              if (kha) "kha: thousand hectares." else "Mha: million hectares."),
+      "2030 targets: 83% of key biodiversity areas covered by protected areas, and 90% of fish stocks within biologically sustainable levels. &ldquo;Target met&rdquo; is shown when the latest value reaches the target.",
+      "Key biodiversity areas are sites that contribute significantly to the global persistence of biodiversity.",
+      if ("outcome3.b4" %in% low_rel) "The share of fish stocks within biologically sustainable levels is flagged by the source as of low reliability for this country.",
+      "Cropland nutrient use efficiency: a higher value means more of the nutrient applied is taken up by the crop. Values close to or above 100% can indicate that the soil is being depleted.",
+      if (kt) "kt CO<sub>2</sub>eq: thousand tonnes of carbon dioxide equivalent, which adds up different greenhouse gases by their warming effect."
+      else "Mt CO<sub>2</sub>eq: million tonnes of carbon dioxide equivalent, which adds up different greenhouse gases by their warming effect.",
+      "Agrifood systems emissions are the sum of farm gate (crop and livestock production), land-use change (for example deforestation) and pre- and post-production (inputs, processing, transport, retail, waste).",
+      sprintf("Emissions intensity is kg of CO<sub>2</sub> equivalent per kg of product, for the three products with the highest value. The end marker is green when intensity fell by more than %s%% since %s and red when it rose by more than %s%%.", STABLE_BAND, BASELINE_YEAR, STABLE_BAND)
+    )
+  ),
+  outcome4 = list(
+    name = "Outcome 4. Livelihoods, poverty and inequality",
+    notes = c(
+      "Informal employment refers to the whole economy, not only to agrifood systems.",
+      "Changes are shown in grey: the page does not judge whether more or less employment in agriculture is good or bad.",
+      "Poverty lines are in 2021 PPP dollars per person per day: USD 3.00, USD 4.20 and USD 8.30.",
+      "Gender income gap is 1 minus the average hourly earnings of women employees divided by those of men, as a percentage.",
+      "Gini index: 0 is perfect equality and 100 is maximum inequality.",
+      "Holdings are grouped as small (under 5 ha), medium (5 to under 50 ha) and large (50 ha and more), from the latest agricultural census. The land area of holdings can include forest and other non-agricultural land.",
+      "The farm infrastructure index and the coverage of essential health services index run from 0 to 100.",
+      "Labour market programs include unemployment benefits, training and employment services. Adequacy of benefits is the amount received as a share of the income or consumption of the households that receive it."
+    )
+  ),
+  outcomeC = list(
+    name = "Cross-cutting page (Outcomes 5 and 6, socio-economic indicators)",
+    notes = c(
+      "Food price anomalies compare the growth of food prices in a year with its usual growth in the country. Below 0.5 is normal, 0.5 to below 1 moderately high, 1 or more abnormally high.",
+      "Dietary sourcing flexibility runs from 0 (food comes from a single source) to 1 (many different sources).",
+      "Disaster loss shows the latest year with a reported loss; years without a report are not shown.",
+      "An agriculture orientation index of 1 means agriculture receives the same share of government expenditure as its share of GDP.",
+      "Government effectiveness runs from 0 to 100 and civil society participation from 0 to 1; higher is better in both.",
+      "Food trade excludes fish. Balance is exports minus imports. The food groups shown do not add up to total food trade.",
+      "Food exports and imports as a share of merchandise trade follow the World Bank definition of food and are not comparable with the values of the Trade section.",
+      "Food price inflation is the mean of the 12 monthly values of the year."
+    )
+  )
+)
+
+# Points to be confirmed with the reviewers (review draft only). Set
+# SHOW_REVIEW_NOTES to FALSE for the final release: the box is then left out.
+SHOW_REVIEW_NOTES <- TRUE
+REVIEW_NOTES <- list(
+  list(ref = "Outcome 3, land",
+       text = "The suggested text says that the area of each land use is its share multiplied by total agricultural land. The factsheet reads the published area of each category; nothing is computed. The note was changed to say so."),
+  list(ref = "Outcome 3, land",
+       text = "&ldquo;Land changes are shown in grey because part of the series is estimated&rdquo;: this reason could not be checked in the data. The previous note said that more or less agricultural land has no single meaning. Which reason should be kept?"),
+  list(ref = "Outcome 1, other primary sectors",
+       text = "The suggested text says &ldquo;Fisheries and forestry are shown in volume&rdquo;. Planted forest is shown in area (million hectares), so the note now reads &ldquo;Fisheries and roundwood are shown in volume and planted forest in area&rdquo;."),
+  list(ref = "Cross-cutting page, trade",
+       text = "The suggested text says &ldquo;not comparable with the trade values of Outcome 6&rdquo;. On the page, Trade is a separate section, not part of Outcome 6. The note now refers to &ldquo;the values of the Trade section&rdquo;."),
+  list(ref = "Regional comparison",
+       text = "The factsheet now compares with the M49 sub-region (for example Latin America and the Caribbean), and with the M49 region (for example Americas) when the sub-region has no published value for an element. The region can therefore differ between elements of the same page; the notes name the regions used. Please confirm."),
+  list(ref = "Values of low reliability",
+       text = "Some values are flagged U (low reliability) by the source, mostly the share of fish stocks within sustainable levels (often 0%, from 2018 to 2021). They are shown, with a note. Should they be left out instead?"),
+  list(ref = "Values of 0",
+       text = "A food waste value of 0 kg per person is taken as no data. Other values of 0 are shown as published (for example 0% of key biodiversity areas protected, or 0% of water withdrawn by agriculture in a city state). Please confirm."),
+  list(ref = "Small quantities",
+       text = "Values of production, value added, fisheries and forestry are shown in billion, million or thousand, or in plain units, depending on their size, so that small countries do not read 0.0. Please confirm."),
+  list(ref = "Outcome 1, yield comparison",
+       text = "In the Word file this note ends with an unfinished bracket (&ldquo;[To&rdquo;). The note is shown only when the yield comparison is shown. Please confirm the intended condition."),
+  list(ref = "General, position lines",
+       text = "&ldquo;No position line is shown for &hellip;&rdquo; is given only when the whole line is missing. When only the regional value is missing, the line is still drawn with the country and the World, and no note is given. Is a note needed in that case?"),
+  list(ref = "Outcome 3, data gap",
+       text = "Arable land and permanent crops are not yet in the AFS Data Platform. The previous note said so; the new text drops it. Should the gap be stated?"),
+  list(ref = "Cross-cutting page, disaster loss",
+       text = "The unit of direct agricultural loss attributed to disasters (CU_USD) is read as million USD (current). To be confirmed with the AFS Data Platform team. The previous note said so; the new text drops it."),
+  list(ref = "Notes left out",
+       text = "The new text drops these notes of the previous version. Please confirm that none is needed: definition of the level of water stress (SDG 6.4.2); emissions use AR5 global warming potentials; SCOPE target range of 50 to 90% for nitrogen use efficiency; forest area has no 2030 target."),
+  list(ref = "Disclaimer page",
+       text = "The &ldquo;Required citation&rdquo; line is kept, as the comments did not mention it. The sentence &ldquo;The views expressed in this information product are those of the author(s)&hellip;&rdquo; was removed. Please confirm both."),
+  list(ref = "Annex: data sources",
+       text = "The table of indicators and sources runs over more than two A4 pages. Is this length acceptable, or should the table be shortened?")
+)
+review_html <- if (SHOW_REVIEW_NOTES) sprintf(
+  '<div class="notes-review"><h2>To be confirmed <span>(review draft, not for publication)</span></h2><ol>%s</ol></div>',
+  paste(vapply(REVIEW_NOTES, function(r) sprintf("<li><b>%s.</b> %s</li>", r$ref, r$text), character(1)), collapse = "")
+) else ""
+
+notes_html <- paste(vapply(names(NOTES), function(o) {
+  n <- NOTES[[o]]
+  color <- if (o %in% names(ANNEX_GROUPS)) ANNEX_GROUPS[[o]]$color else "#01203F"
+  sprintf('<div class="notes-grp" style="--c:%s"><h2>%s</h2><ul class="notes">%s</ul></div>',
+          color, n$name, paste(sprintf("<li>%s</li>", n$notes), collapse = ""))
+}, character(1)), collapse = "")
+
+cat_html(
+  page_open_plain("Notes"),
+  '<div class="notes-cols">', notes_html, '</div>',
+  review_html,
   page_close_plain()
 )
 ```

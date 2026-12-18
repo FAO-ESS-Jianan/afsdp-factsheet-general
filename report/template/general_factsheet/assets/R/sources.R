@@ -117,7 +117,14 @@ src <- function(..., year = NULL) {
     text <- paste0(info$abbr, if (yl == "") "" else paste0(", ", yl))
     a <- function(url, label) sprintf('<a href="%s" target="_blank" rel="noopener">%s</a>', html_escape(url), label)
     if (nrow(l) == 1) return(a(l$url, text))
-    labels <- ifelse(is.na(l$label), paste0("[", seq_len(nrow(l)), "]"), tolower(l$label))
+    # Label of each link: its short label, else the indicator name; a label
+    # used twice gets the indicator name in brackets, so no two read the same
+    labels <- ifelse(is.na(l$label), l$indicator, l$label)
+    labels <- ifelse(is.na(labels), paste0("[", seq_len(nrow(l)), "]"), labels)
+    labels <- ifelse(grepl("^[A-Z][a-z]", labels), paste0(tolower(substr(labels, 1, 1)), substring(labels, 2)), labels)
+    dup <- duplicated(labels) | duplicated(labels, fromLast = TRUE)
+    if (any(dup) && !is.null(l$indicator)) labels[dup] <- sprintf("%s [%s]", labels[dup], l$indicator[dup])
+    labels <- html_escape(labels)
     sprintf("%s (%s)", text, paste(mapply(a, l$url, labels), collapse = ", "))
   }, character(1))
   sprintf('<div class="src">Source: %s</div>', paste(items, collapse = "; "))
